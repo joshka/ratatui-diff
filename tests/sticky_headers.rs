@@ -166,14 +166,14 @@ fn expanding_a_fold_on_the_last_unpinned_row_reveals_its_source() {
         .sticky_file_headers(true)
         .context_lines(Some(0));
     let mut state = DiffState::new();
-    paint(widget, &mut state, 30, 7);
+    paint(widget, &mut state, 30, 6);
     state.next_file();
-    let buffer = paint(widget, &mut state, 30, 7);
+    let buffer = paint(widget, &mut state, 30, 6);
     assert!(text(&buffer, 3).contains("second"), "{}", text(&buffer, 3));
     assert!(
-        text(&buffer, 9).contains("unchanged"),
+        text(&buffer, 8).contains("unchanged"),
         "{}",
-        text(&buffer, 9)
+        text(&buffer, 8)
     );
     let fold = state
         .context_folds()
@@ -182,7 +182,7 @@ fn expanding_a_fold_on_the_last_unpinned_row_reveals_its_source() {
         .unwrap()
         .clone();
     assert!(state.set_context_expanded(&fold, true));
-    let buffer = paint(widget, &mut state, 30, 7);
+    let buffer = paint(widget, &mut state, 30, 6);
     // The summary row was visible, so its first revealed line replaces it at the anchor.
     assert!(text(&buffer, 3).contains("second"), "{}", text(&buffer, 3));
     assert!(text(&buffer, 4).contains("c1"), "{}", text(&buffer, 4));
@@ -205,9 +205,9 @@ fn scrolling_before_expanding_uses_the_new_top_row() {
         .sticky_file_headers(true)
         .context_lines(Some(0));
     let mut state = DiffState::new();
-    paint(widget, &mut state, 30, 7);
+    paint(widget, &mut state, 30, 6);
     state.next_file();
-    paint(widget, &mut state, 30, 7);
+    paint(widget, &mut state, 30, 6);
     // After one row of scrolling the header is pinned, so the fold summary is off-screen.
     state.scroll_lines(1);
     let offset = state.offset();
@@ -218,6 +218,6 @@ fn scrolling_before_expanding_uses_the_new_top_row() {
         .unwrap()
         .clone();
     assert!(state.set_context_expanded(&fold, true));
-    paint(widget, &mut state, 30, 7);
+    paint(widget, &mut state, 30, 6);
     assert_eq!(state.offset(), offset);
 }

@@ -63,11 +63,11 @@ a display format rather than a patch, so pass `--git`. Git's `a/` and `b/` prefi
 sides carry those prefixes for the same file. A hunk with more lines than its header counts is
 rejected rather than truncated.
 
-A patch only contains the lines it was generated with. The widget shows omitted regions as
-unavailable rather than inventing them, and selection and search never cross those gaps. If your
-host can read the full files, comparing them with `compare` gives the reader expandable context.
+A patch only contains the lines it was generated with. The widget counts omitted lines rather than
+inventing them, and selection and search never cross those gaps. If your host can read the full
+files, comparing them with `compare` gives the reader expandable context.
 
-![Two files: the first was compared from full source and offers expandable unchanged lines; the second came from a patch and marks its missing context as unavailable.](/ratatui-diff/assets/context-folds.png)
+![Two files: the first was compared from full source and offers expandable unchanged lines; the second came from a patch and counts its omitted lines without offering to expand them.](/ratatui-diff/assets/context-folds.png)
 
 ## Supply structured input
 
