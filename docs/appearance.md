@@ -153,8 +153,8 @@ displayed row count, including wrapped lines.
 | Role         | Foreground | Row background | Changed-word background |
 | ------------ | ---------- | -------------- | ----------------------- |
 | Context      | `#b4bcca`  | `#0f141f`      | —                       |
-| Addition     | `#75cf84`  | `#162b25`      | `#254835`               |
-| Deletion     | `#e48383`  | `#30202a`      | `#4b2530`               |
+| Addition     | `#75cf84`  | `#162b25`      | `#175532`               |
+| Deletion     | `#e48383`  | `#30202a`      | `#651a2b`               |
 | Header       | `#52c4c0`  | `#0f141f`      | —                       |
 | Gutter       | `#6f7a8f`  | Inherits row   | —                       |
 

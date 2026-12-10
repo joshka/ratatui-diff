@@ -162,9 +162,9 @@ fn phrase_spaces_keep_word_emphasis_when_markers_are_dimmed() {
                 assert!(cell.modifier.contains(Modifier::DIM));
             } else {
                 let expected = if y == 2 {
-                    Color::Rgb(113, 60, 68)
+                    Color::Rgb(132, 52, 65)
                 } else {
-                    Color::Rgb(57, 105, 72)
+                    Color::Rgb(46, 115, 70)
                 };
                 assert_eq!(cell.fg, expected);
             }
