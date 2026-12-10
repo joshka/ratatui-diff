@@ -44,11 +44,31 @@ pub struct DiffTheme {
     /// Selected search occurrence, patched over line and word styles.
     pub search_active: Style,
 
-    /// File and hunk headers.
+    /// File metadata and the optional totals row.
     pub header: Style,
 
-    /// Line numbers and separators.
+    /// The title bar above each file. The path's directory is dimmed toward the background, and
+    /// change counts take their foregrounds from [`insert`](Self::insert) and
+    /// [`delete`](Self::delete).
+    pub title: Style,
+
+    /// Rows standing in for unchanged lines, whether omitted from the input or folded.
+    pub gap: Style,
+
+    /// The line between the number gutter and unified source, and between split panes.
+    pub separator: Style,
+
+    /// Line numbers of unchanged lines, and the base for changed line numbers.
     pub gutter: Style,
+
+    /// Inserted line numbers, patched over [`insert`](Self::insert) and the gutter.
+    pub insert_gutter: Style,
+
+    /// Deleted line numbers, patched over [`delete`](Self::delete) and the gutter.
+    pub delete_gutter: Style,
+
+    /// The side of a split row that has no corresponding line.
+    pub empty: Style,
 }
 
 impl Default for DiffTheme {
@@ -75,7 +95,17 @@ impl DiffTheme {
             header: Style::default()
                 .fg(Color::Cyan)
                 .add_modifier(Modifier::BOLD),
+            // The terminal palette has no reliable quiet grey, so the bar uses the fixed grey ramp.
+            title: Style::default()
+                .fg(Color::Cyan)
+                .bg(Color::Indexed(237))
+                .add_modifier(Modifier::BOLD),
+            gap: Style::default().fg(Color::Indexed(245)),
+            separator: Style::default().fg(Color::Indexed(239)),
             gutter: Style::default().fg(Color::DarkGray),
+            insert_gutter: Style::default().fg(Color::Green),
+            delete_gutter: Style::default().fg(Color::Red),
+            empty: Style::default(),
         }
     }
 
@@ -118,6 +148,21 @@ impl DiffTheme {
                 .add_modifier(Modifier::BOLD),
             // Quiet numbers inherit row backgrounds; +/- markers use their source row style.
             gutter: Style::default().fg(Color::Rgb(0x6f, 0x7a, 0x8f)),
+            title: Style::default()
+                .fg(Color::Rgb(0x52, 0xc4, 0xc0))
+                .bg(Color::Rgb(0x2a, 0x2f, 0x3a))
+                .add_modifier(Modifier::BOLD),
+            gap: Style::default()
+                .fg(Color::Rgb(0x8c, 0x95, 0xa7))
+                .bg(Color::Rgb(0x19, 0x1e, 0x29)),
+            separator: Style::default().fg(Color::Rgb(0x3d, 0x42, 0x4d)),
+            insert_gutter: Style::default()
+                .fg(Color::Rgb(0x69, 0xba, 0x78))
+                .bg(Color::Rgb(0x1e, 0x38, 0x2d)),
+            delete_gutter: Style::default()
+                .fg(Color::Rgb(0xd6, 0x7c, 0x7d))
+                .bg(Color::Rgb(0x3e, 0x28, 0x31)),
+            empty: Style::default().bg(Color::Rgb(0x0c, 0x10, 0x19)),
         }
     }
 
@@ -126,7 +171,15 @@ impl DiffTheme {
         Self {
             insert: Style::default().fg(Color::Rgb(0, 100, 0)),
             delete: Style::default().fg(Color::Rgb(160, 0, 0)),
+            title: Style::default()
+                .fg(Color::Rgb(0, 85, 100))
+                .bg(Color::Rgb(222, 225, 230))
+                .add_modifier(Modifier::BOLD),
+            gap: Style::default().fg(Color::Rgb(100, 100, 100)),
+            separator: Style::default().fg(Color::Rgb(190, 194, 200)),
             gutter: Style::default().fg(Color::Rgb(100, 100, 100)),
+            insert_gutter: Style::default().fg(Color::Rgb(0, 100, 0)),
+            delete_gutter: Style::default().fg(Color::Rgb(160, 0, 0)),
             ..Self::dark()
         }
     }
@@ -143,7 +196,13 @@ impl DiffTheme {
             search_match: Style::default().add_modifier(Modifier::UNDERLINED),
             search_active: Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD),
             header: Style::default().add_modifier(Modifier::BOLD),
+            title: Style::default().add_modifier(Modifier::BOLD),
+            gap: Style::default(),
+            separator: Style::default(),
             gutter: Style::default(),
+            insert_gutter: Style::default(),
+            delete_gutter: Style::default(),
+            empty: Style::default(),
         }
     }
 }

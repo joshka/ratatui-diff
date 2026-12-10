@@ -22,27 +22,27 @@ fn unicode_tabs_controls_and_notation_keep_source_bytes() {
     let widget = Diff::new(&document).line_numbers(false).whitespace(true);
     let mut state = DiffState::new();
     let area = Rect::new(7, 9, 40, 8);
-    assert_eq!(state.hit_test(8, 11), None);
+    assert_eq!(state.hit_test(8, 10), None);
     render(&widget, area, &mut state);
     assert!(matches!(state.hit_test(7, 9), Some(HitTest::FileHeader { fold }) if fold.file() == 0));
     for x in 8..12 {
-        assert_eq!(bytes(&state, x, 11), 0..1);
+        assert_eq!(bytes(&state, x, 10), 0..1);
     }
     for x in 12..14 {
-        assert_eq!(bytes(&state, x, 11), 1..4);
+        assert_eq!(bytes(&state, x, 10), 1..4);
     }
-    assert_eq!(bytes(&state, 14, 11), 4..7);
+    assert_eq!(bytes(&state, 14, 10), 4..7);
     for x in 15..20 {
-        assert_eq!(bytes(&state, x, 11), 7..8);
+        assert_eq!(bytes(&state, x, 10), 7..8);
     }
-    assert_eq!(bytes(&state, 20, 11), 8..10);
+    assert_eq!(bytes(&state, 20, 10), 8..10);
     assert!(matches!(
-        state.hit_test(21, 11),
+        state.hit_test(21, 10),
         Some(HitTest::FinalNewline { .. })
     ));
-    assert_eq!(state.hit_test(23, 11), Some(HitTest::Padding));
-    assert_eq!(state.hit_test(6, 11), None);
-    assert_eq!(state.hit_test(47, 11), None);
+    assert_eq!(state.hit_test(23, 10), Some(HitTest::Padding));
+    assert_eq!(state.hit_test(6, 10), None);
+    assert_eq!(state.hit_test(47, 10), None);
 }
 
 #[test]
@@ -51,7 +51,7 @@ fn context_hits_include_both_sides_and_gutters_have_no_bytes() {
     let mut state = DiffState::new();
     render(&Diff::new(&document), Rect::new(0, 0, 20, 6), &mut state);
     assert!(matches!(
-        state.hit_test(0, 2),
+        state.hit_test(0, 1),
         Some(HitTest::Gutter {
             old: Some(_),
             new: Some(_)
@@ -60,7 +60,7 @@ fn context_hits_include_both_sides_and_gutters_have_no_bytes() {
     let Some(HitTest::Source {
         old: Some(old),
         new: Some(new),
-    }) = state.hit_test(5, 2)
+    }) = state.hit_test(9, 1)
     else {
         panic!()
     };
@@ -111,11 +111,11 @@ fn redraw_refreshes_origin_resize_and_document_identity() {
     let mut state = DiffState::new();
     render(&widget, Rect::new(0, 0, 5, 3), &mut state);
     state.scroll_lines(1);
-    assert_eq!(state.hit_test(1, 2), None);
+    assert_eq!(state.hit_test(1, 1), None);
     render(&widget, Rect::new(10, 10, 10, 5), &mut state);
-    assert_eq!(state.hit_test(1, 2), None);
+    assert_eq!(state.hit_test(1, 1), None);
     state.invalidate_hit_testing();
-    assert_eq!(state.hit_test(11, 12), None);
+    assert_eq!(state.hit_test(11, 11), None);
     let replacement = DiffDocument::from_text("", "z\n");
     render(
         &Diff::new(&replacement).line_numbers(false),
@@ -123,7 +123,7 @@ fn redraw_refreshes_origin_resize_and_document_identity() {
         &mut state,
     );
     assert_eq!(state.offset(), 0);
-    assert_eq!(bytes(&state, 11, 12), 0..1);
+    assert_eq!(bytes(&state, 11, 11), 0..1);
     assert!(!state.scroll_to_source(SourcePosition {
         file: 0,
         side: Side::New,
@@ -152,20 +152,20 @@ fn empty_lines_and_missing_split_partners_distinguish_identity_from_padding() {
         .line_numbers(false);
     let mut state = DiffState::new();
     render(&widget, Rect::new(0, 0, 31, 8), &mut state);
-    assert_eq!(state.hit_test(1, 2), Some(HitTest::Padding));
+    assert_eq!(state.hit_test(1, 1), Some(HitTest::Padding));
     let Some(HitTest::Gutter {
         old: None,
         new: Some(position),
-    }) = state.hit_test(16, 2)
+    }) = state.hit_test(16, 1)
     else {
         panic!("empty source line keeps its gutter identity");
     };
     assert_eq!(position.line, 1);
-    assert_eq!(state.hit_test(17, 2), Some(HitTest::Padding));
+    assert_eq!(state.hit_test(17, 1), Some(HitTest::Padding));
     let Some(HitTest::Source {
         old: None,
         new: Some(source),
-    }) = state.hit_test(17, 3)
+    }) = state.hit_test(17, 2)
     else {
         panic!("insertion has only a new-side range");
     };

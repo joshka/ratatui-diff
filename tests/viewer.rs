@@ -160,8 +160,8 @@ fn split_alignment_pads_uneven_changes() {
     let d = DiffDocument::from_text("a\nb\n", "c\n");
     let mut state = DiffState::new();
     let b = render(&Diff::new(&d).mode(ViewMode::Split), &mut state, 30, 6);
-    assert_eq!(state.row_count(), 4);
-    assert!(text(&b).contains("2 -b"));
+    assert_eq!(state.row_count(), 3);
+    assert!(text(&b).contains("▌2 b"));
 }
 #[test]
 fn controls_are_visible_and_tabs_follow_stops() {
@@ -184,8 +184,8 @@ fn wide_graphemes_are_not_split_at_horizontal_edges() {
     render(&Diff::new(&d).line_numbers(false), &mut state, 6, 3);
     state.scroll_horizontal(1);
     let b = render(&Diff::new(&d).line_numbers(false), &mut state, 6, 3);
-    assert_eq!(b[(1, 2)].symbol(), " ");
-    assert_eq!(b[(2, 2)].symbol(), "a");
+    assert_eq!(b[(1, 1)].symbol(), " ");
+    assert_eq!(b[(2, 1)].symbol(), "a");
 }
 #[test]
 fn wrapped_rows_keep_source_mapping_and_resize_anchor() {
@@ -502,8 +502,8 @@ fn only_generated_whitespace_markers_are_dimmed() {
         (5, "→", false),
         (6, "→", true),
     ] {
-        assert_eq!(buffer[(x, 2)].symbol(), symbol);
-        assert_eq!(buffer[(x, 2)].modifier.contains(Modifier::DIM), dim);
+        assert_eq!(buffer[(x, 1)].symbol(), symbol);
+        assert_eq!(buffer[(x, 1)].modifier.contains(Modifier::DIM), dim);
     }
     let hidden = render(&diff.whitespace(false), &mut state, 40, 4);
     assert!(
@@ -518,9 +518,9 @@ fn only_generated_whitespace_markers_are_dimmed() {
 fn compact_gutters_keep_markers_adjacent_to_source() {
     let document = DiffDocument::from_text("a\n", "b\n");
     for (mode, numbers, expected) in [
-        (ViewMode::Unified, true, "1   -a"),
+        (ViewMode::Unified, true, "▌1   - │ a"),
         (ViewMode::Unified, false, "-a"),
-        (ViewMode::Split, true, "1 -a"),
+        (ViewMode::Split, true, "▌1 a"),
         (ViewMode::Split, false, "-a"),
     ] {
         let mut state = DiffState::new();
@@ -536,23 +536,23 @@ fn wrapped_gutters_distinguish_continuations_from_empty_alignment_cells() {
     let mut state = DiffState::new();
     let diff = Diff::new(&document).mode(ViewMode::Split).wrap(true);
     let buffer = render(&diff, &mut state, 19, 8);
-    assert_eq!(buffer[(0, 2)].symbol(), "1");
-    assert_eq!(buffer[(0, 3)].symbol(), "↪");
-    assert!(!buffer[(0, 2)].modifier.contains(Modifier::DIM));
-    assert!(buffer[(0, 3)].modifier.contains(Modifier::DIM));
-    assert_eq!(buffer[(0, 4)].symbol(), "2");
+    assert_eq!(buffer[(1, 1)].symbol(), "1");
+    assert_eq!(buffer[(1, 2)].symbol(), "↪");
+    assert!(!buffer[(1, 1)].modifier.contains(Modifier::DIM));
+    assert!(buffer[(1, 2)].modifier.contains(Modifier::DIM));
+    assert_eq!(buffer[(1, 3)].symbol(), "2");
     // A genuine blank source line has a number; its alignment padding does not.
     for x in 0..9 {
-        assert_eq!(buffer[(x, 5)].symbol(), " ");
+        assert_eq!(buffer[(x, 4)].symbol(), " ");
     }
-    assert_eq!(buffer[(10, 5)].symbol(), "↪");
-    assert_eq!(state.source_at(3, Side::Old).unwrap().line, 1);
-    assert_eq!(state.source_at(5, Side::New).unwrap().line, 2);
+    assert_eq!(buffer[(11, 4)].symbol(), "↪");
+    assert_eq!(state.source_at(2, Side::Old).unwrap().line, 1);
+    assert_eq!(state.source_at(4, Side::New).unwrap().line, 2);
 
     render(&diff, &mut state, 19, 2);
-    state.scroll_lines(3);
+    state.scroll_lines(2);
     let scrolled = render(&diff, &mut state, 19, 2);
-    assert_eq!(scrolled[(0, 0)].symbol(), "↪");
+    assert_eq!(scrolled[(1, 0)].symbol(), "↪");
     assert_eq!(state.source_at(state.offset(), Side::Old).unwrap().line, 1);
 }
 
@@ -561,13 +561,13 @@ fn unified_context_has_one_continuation_cue_for_both_source_numbers() {
     let document = DiffDocument::from_text("context-long\nold\n", "context-long\nnew\n");
     let mut state = DiffState::new();
     let buffer = render(&Diff::new(&document).wrap(true), &mut state, 16, 8);
-    assert_eq!(buffer[(0, 2)].symbol(), "1");
-    assert_eq!(buffer[(2, 2)].symbol(), "1");
-    assert_eq!(buffer[(0, 3)].symbol(), " ");
-    assert_eq!(buffer[(2, 3)].symbol(), "↪");
-    assert!(buffer[(2, 3)].modifier.contains(Modifier::DIM));
-    assert_eq!(state.source_at(3, Side::Old).unwrap().line, 1);
-    assert_eq!(state.source_at(3, Side::New).unwrap().line, 1);
+    assert_eq!(buffer[(1, 1)].symbol(), "1");
+    assert_eq!(buffer[(3, 1)].symbol(), "1");
+    assert_eq!(buffer[(1, 2)].symbol(), " ");
+    assert_eq!(buffer[(3, 2)].symbol(), "↪");
+    assert!(buffer[(3, 2)].modifier.contains(Modifier::DIM));
+    assert_eq!(state.source_at(2, Side::Old).unwrap().line, 1);
+    assert_eq!(state.source_at(2, Side::New).unwrap().line, 1);
 }
 
 #[test]
@@ -615,17 +615,19 @@ fn resizing_and_mode_changes_keep_a_hunk_header_at_the_top() {
         .replace("line 120\n", "changed 120\n");
     let document = DiffDocument::compare(&old, &new, 3);
     let mut state = DiffState::new();
+    // Only line 10 was changed above this hunk, so both sides omit lines 14 through 56.
+    let gap = "43 unchanged lines";
     let top = |buffer: &Buffer| text(buffer).lines().next().unwrap_or_default().to_owned();
     render(&Diff::new(&document), &mut state, 40, 10);
     state.next_hunk();
     state.next_hunk();
     let buffer = render(&Diff::new(&document), &mut state, 40, 10);
-    assert!(top(&buffer).starts_with("@@ -57"), "{}", top(&buffer));
+    assert!(top(&buffer).contains(gap), "{}", top(&buffer));
     let buffer = render(&Diff::new(&document), &mut state, 50, 10);
-    assert!(top(&buffer).starts_with("@@ -57"), "{}", top(&buffer));
+    assert!(top(&buffer).contains(gap), "{}", top(&buffer));
     let split = Diff::new(&document).mode(ViewMode::Split);
     let buffer = render(&split, &mut state, 50, 10);
-    assert!(top(&buffer).starts_with("@@ -57"), "{}", top(&buffer));
+    assert!(top(&buffer).contains(gap), "{}", top(&buffer));
 }
 
 #[test]
@@ -637,7 +639,7 @@ fn file_labels_fit_displayed_escapes_and_tabs() {
     let mut state = DiffState::new();
     let buffer = render(&Diff::new(&document), &mut state, 30, 3);
     let header = text(&buffer).lines().next().unwrap_or_default().to_owned();
-    assert!(header.trim_end().ends_with("· +1 −1"), "{header}");
+    assert!(header.trim_end().ends_with(" +1 −1"), "{header}");
     assert!(header.contains('…'), "{header}");
 }
 
@@ -678,4 +680,73 @@ fn insertions_after_a_line_must_follow_hunks_containing_it() {
     };
     assert!(DiffDocument::new(vec![file(vec![containing.clone(), insert.clone()])]).is_ok());
     assert!(DiffDocument::new(vec![file(vec![insert, containing])]).is_err());
+}
+
+#[test]
+fn title_bar_and_separator_frame_both_views() {
+    let mut files = DiffDocument::parse(
+        "--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -3 +3,2 @@ fn run()\n-old\n+new\n+extra\n",
+    )
+    .unwrap()
+    .files()
+    .to_vec();
+    files[0].metadata.clear();
+    let document = DiffDocument::new(files).unwrap();
+    let frame = |mode, width| {
+        let buffer = render(
+            &Diff::new(&document).mode(mode),
+            &mut DiffState::new(),
+            width,
+            5,
+        );
+        text(&buffer)
+            .lines()
+            .map(|line| line.trim_end().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        frame(ViewMode::Unified, 44),
+        [
+            "▾ src/lib.rs                    +2 −1 ■■■■■",
+            "   ⋯   │ 2 unchanged lines · fn run()",
+            "▌3   - │ old",
+            "▌  3 + │ new",
+            "▌  4 + │ extra",
+        ]
+    );
+    // Text crossing the pane boundary wins over the separator.
+    assert_eq!(
+        frame(ViewMode::Split, 44)[1..4],
+        [
+            " ⋯ 2 unchanged lines · fn run()",
+            "▌3 old               │▌3 new",
+            "                     │▌4 extra",
+        ]
+    );
+    assert_eq!(
+        frame(ViewMode::Split, 70)[1],
+        " ⋯ 2 unchanged lines · fn run()   │"
+    );
+}
+
+#[test]
+fn title_bar_keeps_counts_as_space_shrinks() {
+    let mut files = DiffDocument::compare("a\n", "b\n", 3).files().to_vec();
+    files[0].old_path = Some("src/lib.rs".into());
+    files[0].new_path = files[0].old_path.clone();
+    let document = DiffDocument::new(files).unwrap();
+    for (width, expected) in [
+        (30, "▾ src/lib.rs      +1 −1 ■■■■■"),
+        (22, "▾ src/lib.rs    +1 −1"),
+        (16, "▾ src/li… +1 −1"),
+    ] {
+        let buffer = render(&Diff::new(&document), &mut DiffState::new(), width, 1);
+        assert_eq!(text(&buffer).trim_end(), expected, "{width}");
+    }
+    for width in 0..12 {
+        for mode in [ViewMode::Unified, ViewMode::Split] {
+            let diff = Diff::new(&document).mode(mode).wrap(true);
+            render(&diff, &mut DiffState::new(), width, 5);
+        }
+    }
 }

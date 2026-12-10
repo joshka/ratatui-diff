@@ -157,7 +157,7 @@
 //! }));
 //! ```
 //!
-//! Resizing or switching modes keeps the top row in view: a file or hunk header, or the nearest
+//! Resizing or switching modes keeps the top row in view: a file title, a gap, or the nearest
 //! available source line. A pending reveal takes precedence: a requested selection reveal first,
 //! then the active search match, so the revealed target stays visible in the new layout. Replacing
 //! the document resets navigation on the next render. Theme and word-highlight changes preserve

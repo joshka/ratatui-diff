@@ -16,7 +16,7 @@ Wait+Screen@5s "src/routes.txt"
 Type "dZ"
 AssertText "5 files · +9 −6 · 1 binary · 1 metadata"
 AssertText "assets/banner.png"
-AssertAbsent "@@"
+AssertAbsent "unchanged lines"
 Caption "Statistics count supplied text across collapsed binary and metadata files"
 Screenshot media/terminal-ux/statistics-collapsed.png
 State media/terminal-ux/statistics-collapsed.json

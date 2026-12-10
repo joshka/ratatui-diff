@@ -72,11 +72,11 @@ let document = DiffDocument::compare("a\nb\nc\nd\n", "a\nb\nc\nD\n", usize::MAX)
 let diff = Diff::new(&document).context_lines(Some(3));
 ```
 
-![A file whose unchanged runs are summarized as "22 unchanged lines · expand", followed by a patch-only file marked "context unavailable".](/ratatui-diff/assets/context-folds.png)
+![A file whose unchanged runs are summarized as "22 unchanged lines · expand", followed by a patch-only file marked "22 unchanged lines" with no expand action.](/ratatui-diff/assets/context-folds.png)
 
 After rendering, `context_folds()` lists the candidates and `set_context_expanded` opens or closes
 one. Clicking a summary returns `HitTest::Fold { fold }`. Context from a patch that was never
-supplied shows as "context unavailable" and has no expansion control; to expand it, your host must
+supplied shows only its line count and has no expansion control; to expand it, your host must
 provide a new document with the full source.
 
 ## What opens automatically
@@ -125,7 +125,7 @@ After scrolling eight rows with the default configuration, the path is gone:
 
 ![Before: after scrolling, the source has no visible file header.](/ratatui-diff/assets/sticky-before.png)
 
-With sticky headers, the same scroll keeps `src/routes.txt · +9 −3` at the top:
+With sticky headers, the same scroll keeps `src/routes.txt` and its counts at the top:
 
 ![After: the path and colored counts remain visible above the scrolled source.](/ratatui-diff/assets/sticky-after.png)
 

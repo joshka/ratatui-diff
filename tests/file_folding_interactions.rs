@@ -273,9 +273,9 @@ fn file_navigation_keeps_collapsed_files_closed_but_hunk_navigation_opens_them()
     assert!(state.file_expanded(&folds[0]));
     assert!(matches!(
         state.hit_test(area.x, area.y),
-        Some(HitTest::Header { file: 0 })
+        Some(HitTest::Fold { fold }) if fold.file == 0
     ));
-    assert!(row_text(&buffer, area, area.y).contains("@@"));
+    assert!(row_text(&buffer, area, area.y).contains("2 unchanged lines · expand"));
     assert!(folds[1..].iter().all(|fold| !state.file_expanded(fold)));
 }
 
@@ -379,9 +379,9 @@ fn unavailable_patch_context_is_never_recovered_by_expanding_a_file() {
     assert!(state.context_folds().is_empty());
     assert!(!state.scroll_to_source(missing));
     assert!(!state.set_selection(&document, across_gap));
-    assert!(buffer.content.iter().any(|cell| cell.symbol() == "…"));
+    assert!(buffer.content.iter().any(|cell| cell.symbol() == "⋯"));
     let y = (AREA.y..AREA.bottom())
-        .find(|&y| row_text(&buffer, AREA, y).contains("context unavailable"))
+        .find(|&y| row_text(&buffer, AREA, y).contains("1 unchanged line"))
         .unwrap();
     assert_eq!(state.hit_test(AREA.x, y), Some(HitTest::Header { file: 0 }));
 }

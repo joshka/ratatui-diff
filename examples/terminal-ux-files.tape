@@ -40,7 +40,6 @@ AssertText "+3 −2"
 AssertText "binary"
 AssertText "metadata"
 AssertCells 2 4 '["▸"," ","s","r","c","/","s","e","t","t","i","n","g","s",".","t","x","t"]'
-AssertAbsent "@@"
 AssertAbsent "unchanged lines"
 Screenshot media/terminal-ux/file-folding-all-20261009.png
 State media/terminal-ux/file-folding-all-20261009.json
@@ -95,7 +94,7 @@ Type "Zswm"
 Resize 50 16
 AssertText "Monochrome"
 AssertText "assets/banner.png"
-AssertAbsent "@@"
+AssertAbsent "unchanged lines"
 Screenshot media/terminal-ux/file-folding-resized-20261009.png
 State media/terminal-ux/file-folding-resized-20261009.json
 Sleep 2200ms

@@ -22,15 +22,20 @@ fn aardvark_ink_preserves_readable_roles_in_both_layouts() {
                     .theme(theme);
                 (&diff).render(area, &mut buffer, &mut state);
 
-                for (marker, line, word) in [
-                    ("+", theme.insert, theme.insert_word),
-                    ("-", theme.delete, theme.delete_word),
+                for (marker, line, gutter, word) in [
+                    ("+", theme.insert, theme.insert_gutter, theme.insert_word),
+                    ("-", theme.delete, theme.delete_gutter, theme.delete_word),
                 ] {
-                    assert!(buffer.content.iter().any(|cell| {
-                        cell.symbol() == marker
-                            && Some(cell.fg) == line.fg
-                            && Some(cell.bg) == line.bg
-                    }));
+                    // Split panes identify the side, so they need only the edge bar.
+                    let split = mode == ViewMode::Split;
+                    for symbol in ["▌", marker] {
+                        let painted = buffer.content.iter().any(|cell| {
+                            cell.symbol() == symbol
+                                && Some(cell.fg) == line.fg
+                                && Some(cell.bg) == gutter.bg
+                        });
+                        assert_eq!(painted, symbol == "▌" || !split, "{symbol}");
+                    }
                     assert!(
                         buffer
                             .content
@@ -44,7 +49,7 @@ fn aardvark_ink_preserves_readable_roles_in_both_layouts() {
                     }));
                 }
                 assert!(buffer.content.iter().any(|cell| {
-                    Some(cell.fg) == theme.header.fg && Some(cell.bg) == theme.header.bg
+                    Some(cell.fg) == theme.title.fg && Some(cell.bg) == theme.title.bg
                 }));
                 if whitespace {
                     assert!(buffer.content.iter().any(|cell| {
@@ -58,7 +63,7 @@ fn aardvark_ink_preserves_readable_roles_in_both_layouts() {
                     } else {
                         4.5
                     };
-                    if !matches!(cell.symbol(), "·" | "↪") {
+                    if !matches!(cell.symbol(), "·" | "↪" | "│") {
                         assert!(contrast(cell.fg, cell.bg) >= minimum, "{cell:?}");
                     }
                 }
@@ -69,7 +74,10 @@ fn aardvark_ink_preserves_readable_roles_in_both_layouts() {
                     let x = area.x + (index % usize::from(area.width)) as u16;
                     let y = area.y + (index / usize::from(area.width)) as u16;
                     if matches!(state.hit_test(x, y), Some(HitTest::FileHeader { .. })) {
-                        assert_eq!(Some(cell.bg), theme.header.bg);
+                        assert_eq!(Some(cell.bg), theme.title.bg);
+                        continue;
+                    }
+                    if matches!(state.hit_test(x, y), Some(HitTest::Gutter { .. })) {
                         continue;
                     }
                     if Some(cell.fg) == theme.insert.fg {
@@ -90,8 +98,12 @@ fn aardvark_ink_preserves_readable_roles_in_both_layouts() {
                         .iter()
                         .all(|cell| { cell.fg == Color::Reset && cell.bg == Color::Reset })
                 );
-                for marker in ["+", "-"] {
-                    assert!(buffer.content.iter().any(|cell| cell.symbol() == marker));
+                let markers: &[&str] = match mode {
+                    ViewMode::Unified => &["▌", "+", "-"],
+                    ViewMode::Split => &["▌"],
+                };
+                for marker in markers {
+                    assert!(buffer.content.iter().any(|cell| cell.symbol() == *marker));
                 }
                 assert!(
                     buffer
@@ -125,16 +137,16 @@ fn split_row_background_reaches_the_edge_without_painting_outside_the_widget() {
             if mode != ViewMode::Split || width < 2 {
                 continue;
             }
+            assert_eq!(Some(buffer[(area.right() - 1, 2)].bg), theme.insert.bg);
             assert_eq!(Some(buffer[(area.right() - 1, 3)].bg), theme.insert.bg);
-            assert_eq!(Some(buffer[(area.right() - 1, 4)].bg), theme.insert.bg);
-            assert_eq!(Some(buffer[(area.right() - 1, 5)].bg), theme.context.bg);
+            assert_eq!(Some(buffer[(area.right() - 1, 4)].bg), theme.context.bg);
             let separator = area.x + (width - 1) / 2;
-            assert_eq!(buffer[(separator, 3)].symbol(), "│");
-            assert_eq!(Some(buffer[(separator, 3)].bg), theme.context.bg);
+            assert_eq!(buffer[(separator, 2)].symbol(), "│");
+            assert_eq!(Some(buffer[(separator, 2)].bg), theme.context.bg);
             // The unmatched addition has no old number or change marker.
             for x in area.x..separator {
-                assert_eq!(buffer[(x, 4)].symbol(), " ");
-                assert_eq!(Some(buffer[(x, 4)].bg), theme.context.bg);
+                assert_eq!(buffer[(x, 3)].symbol(), " ");
+                assert_eq!(Some(buffer[(x, 3)].bg), theme.empty.bg);
             }
         }
     }
@@ -153,15 +165,15 @@ fn phrase_spaces_keep_word_emphasis_when_markers_are_dimmed() {
             .theme(theme);
         (&diff).render(area, &mut buffer, &mut state);
         for (x, y, line, word) in [
-            (9, 2, theme.delete, theme.delete_word),
-            (11, 3, theme.insert, theme.insert_word),
+            (9, 1, theme.delete, theme.delete_word),
+            (11, 2, theme.insert, theme.insert_word),
         ] {
             let cell = &buffer[(x, y)];
             assert_eq!(cell.symbol(), "·");
             if theme == DiffTheme::monochrome() {
                 assert!(cell.modifier.contains(Modifier::DIM));
             } else {
-                let expected = if y == 2 {
+                let expected = if y == 1 {
                     Color::Rgb(132, 52, 65)
                 } else {
                     Color::Rgb(46, 115, 70)
@@ -187,26 +199,36 @@ fn change_markers_use_source_styles_independently_of_the_number_gutter() {
             .fg(Color::Yellow)
             .bg(Color::Blue)
             .add_modifier(Modifier::DIM);
+        theme.insert_gutter = Style::default();
+        theme.delete_gutter = Style::default().fg(Color::Magenta);
         for numbers in [true, false] {
             let area = Rect::new(0, 0, 30, 4);
             let mut buffer = Buffer::empty(area);
             let mut state = DiffState::new();
             let diff = Diff::new(&document).line_numbers(numbers).theme(theme);
             (&diff).render(area, &mut buffer, &mut state);
-            for (symbol, y, row_style) in [("-", 2, theme.delete), ("+", 3, theme.insert)] {
-                let marker_column = if numbers { 4 } else { 0 };
+            for (symbol, y, row_style) in [("-", 1, theme.delete), ("+", 2, theme.insert)] {
+                let marker_column = if numbers { 5 } else { 0 };
                 let cell = &buffer[(marker_column, y)];
                 assert_eq!(cell.symbol(), symbol);
                 let expected = theme.context.patch(row_style);
                 assert_eq!(cell.fg, expected.fg.unwrap_or(Color::Reset));
-                assert_eq!(cell.bg, expected.bg.unwrap_or(Color::Reset));
+                let background = if numbers {
+                    Color::Blue
+                } else {
+                    expected.bg.unwrap_or_default()
+                };
+                assert_eq!(cell.bg, background);
                 assert!(!cell.modifier.contains(Modifier::DIM));
             }
             if numbers {
-                let number = &buffer[(0, 2)];
-                assert_eq!(number.fg, Color::Yellow);
-                assert_eq!(number.bg, Color::Blue);
-                assert!(number.modifier.contains(Modifier::DIM));
+                for (x, y, foreground) in [(1, 1, Color::Magenta), (3, 2, Color::Yellow)] {
+                    let number = &buffer[(x, y)];
+                    assert_eq!(number.symbol(), "1");
+                    assert_eq!(number.fg, foreground);
+                    assert_eq!(number.bg, Color::Blue);
+                    assert!(number.modifier.contains(Modifier::DIM));
+                }
             }
         }
     }
@@ -223,11 +245,11 @@ fn rgb_continuation_cues_use_half_the_number_to_row_color_difference() {
         .wrap(true)
         .theme(DiffTheme::aardvark_ink());
     (&diff).render(area, &mut buffer, &mut state);
-    assert_eq!(buffer[(0, 2)].fg, Color::Rgb(111, 122, 143));
-    let arrow = &buffer[(0, 3)];
+    assert_eq!(buffer[(1, 1)].fg, Color::Rgb(0xd6, 0x7c, 0x7d));
+    let arrow = &buffer[(1, 2)];
     assert_eq!(arrow.symbol(), "↪");
-    assert_eq!(arrow.bg, Color::Rgb(48, 32, 42));
-    assert_eq!(arrow.fg, Color::Rgb(79, 77, 92));
+    assert_eq!(arrow.bg, Color::Rgb(0x3e, 0x28, 0x31));
+    assert_eq!(arrow.fg, Color::Rgb(0x8a, 0x52, 0x57));
     assert!(!arrow.modifier.contains(Modifier::DIM));
 }
 
