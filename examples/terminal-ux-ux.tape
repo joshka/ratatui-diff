@@ -30,7 +30,7 @@ Wait+Screen@5s "1/3"
 AssertText "/status · 1/3"
 AssertCells 25 16 '["s","t","a","t","u","s"]'
 AssertStyle 25 16 6 '{"fg":"#0f141f","bg":"#b4bcca","bold":true,"inverse":true}'
-AssertStyle 13 17 6 '{"fg":"#e48383","bg":"#4b2530","bold":true,"underline":"single"}'
+AssertStyle 13 17 6 '{"fg":"#e48383","bg":"#30202a","underline":"single"}'
 Type "f"
 AssertText "/status · 2/3"
 Type "f"

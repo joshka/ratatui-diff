@@ -53,8 +53,9 @@ area width before rendering.
 
 ## Word highlights and line numbers
 
-Word highlights point to small edits inside a changed line. Adjacent changed words join into one
-highlighted phrase. Disable them to keep only the row colors:
+Word highlights point to small edits inside a changed line: changing `Some(1)` to `Some(2)`
+highlights only the numbers. Adjacent changed words join into one highlighted phrase. Lines with
+little in common show only row colors. Disable word highlights to show only row colors everywhere:
 
 ```rust
 let diff = Diff::new(&document)

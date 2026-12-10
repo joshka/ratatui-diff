@@ -2,6 +2,7 @@
 use std::ops::Range;
 
 use similar::{ChangeTag, TextDiff};
+use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{DiffDocument, DiffFile, DiffLine, Hunk, LineKind};
 
@@ -36,8 +37,11 @@ impl DiffDocument {
     ///
     /// CRLF and final-newline differences participate in comparison. Replacement lines use bounded,
     /// monotonic similarity pairing for word highlights and split presentation. Oversized runs
-    /// fall back to source order. Changed words separated only by whitespace share one
-    /// highlight range; large pairs fall back to whole-line styling.
+    /// fall back to source order. Words end at punctuation, so `state.next` to `state.last`
+    /// highlights only `next` and `last`. Changed words separated only by whitespace share one
+    /// highlight range, and changed indentation is highlighted only when nothing else changed.
+    /// Dissimilar and large pairs fall back to whole-line styling.
+    ///
     /// Computation is synchronous; prepare large inputs outside the UI event loop.
     ///
     /// # Example
@@ -236,9 +240,9 @@ fn similarity(left: &[(char, char)], right: &[(char, char)]) -> u16 {
 /// Fill missing highlights within context-free replacement runs.
 ///
 /// Use the same replacement pairing as split layout. Limit each run to 256 lines and each pair to a
-/// combined 8 KiB / 2,048 whitespace-delimited words. Unmatched or over-limit lines retain their
-/// existing highlights; `None` renders with whole-line styling. Explicit ranges, including empty
-/// lists, remain authoritative. These limits bound refinement, not whole-document comparison.
+/// combined 8 KiB / 2,048 tokens. Unmatched, dissimilar, or over-limit lines retain their existing
+/// highlights; `None` renders with whole-line styling. Explicit ranges, including empty lists,
+/// remain authoritative. These limits bound refinement, not whole-document comparison.
 pub(crate) fn refine(lines: &mut [DiffLine]) {
     let mut start = 0;
     while start < lines.len() {
@@ -256,33 +260,9 @@ pub(crate) fn refine(lines: &mut [DiffLine]) {
                     continue;
                 };
                 let (a, b) = (start + a, start + b);
-                let old = &lines[a].text;
-                let new = &lines[b].text;
-                if old.len() + new.len() > 8192
-                    || old.split_whitespace().count() + new.split_whitespace().count() > 2048
-                {
+                let Some((left, right)) = word_changes(&lines[a].text, &lines[b].text) else {
                     continue;
-                }
-                let diff = TextDiff::from_words(old, new);
-                let (mut x, mut y) = (0, 0);
-                let (mut left, mut right) = (Vec::new(), Vec::new());
-                for c in diff.iter_all_changes() {
-                    let len = c.value().len();
-                    match c.tag() {
-                        ChangeTag::Equal => {
-                            x += len;
-                            y += len;
-                        }
-                        ChangeTag::Delete => {
-                            push_highlight(&mut left, x..x + len, old);
-                            x += len;
-                        }
-                        ChangeTag::Insert => {
-                            push_highlight(&mut right, y..y + len, new);
-                            y += len;
-                        }
-                    }
-                }
+                };
                 if lines[a].highlights.is_none() {
                     lines[a].highlights = Some(left);
                 }
@@ -295,9 +275,86 @@ pub(crate) fn refine(lines: &mut [DiffLine]) {
     }
 }
 
+/// Pairs below this similarity (in thousandths) share too little for word highlights to explain.
+///
+/// Lower than the pairing anchor: source-order pairs such as `},` and `}),` score 400 and still
+/// benefit, while unrelated lines that merely share punctuation fall well below it.
+const MIN_HIGHLIGHT_SIMILARITY: u16 = 400;
+
+type Highlights = Vec<Range<usize>>;
+
+/// Find changed words in one replacement pair, or `None` when whole-line styling reads better.
+fn word_changes(old: &str, new: &str) -> Option<(Highlights, Highlights)> {
+    if old.len() + new.len() > 8192
+        || similarity(&bigrams(old), &bigrams(new)) < MIN_HIGHLIGHT_SIMILARITY
+    {
+        return None;
+    }
+    let (old_words, new_words) = (words(old), words(new));
+    if old_words.len() + new_words.len() > 2048 {
+        return None;
+    }
+    let diff = TextDiff::from_slices(&old_words, &new_words);
+    let (mut x, mut y) = (0, 0);
+    let (mut left, mut right) = (Vec::new(), Vec::new());
+    for change in diff.iter_all_changes() {
+        let len = change.value().len();
+        match change.tag() {
+            ChangeTag::Equal => {
+                x += len;
+                y += len;
+            }
+            ChangeTag::Delete => {
+                push_highlight(&mut left, x..x + len, old);
+                x += len;
+            }
+            ChangeTag::Insert => {
+                push_highlight(&mut right, y..y + len, new);
+                y += len;
+            }
+        }
+    }
+    // Reindentation is already visible from the text's position. Highlight it only when nothing
+    // else changed, so an indentation-only edit still shows what is different.
+    if old.trim_start() != new.trim_start() {
+        exclude_indentation(&mut left, old);
+        exclude_indentation(&mut right, new);
+    }
+    Some((left, right))
+}
+
+/// Split source into words, whitespace runs, and single punctuation marks.
+///
+/// Unicode word boundaries keep graphemes whole and segment scripts written without spaces, but
+/// join prose such as `can't` and therefore code such as `state.item`. Split those at punctuation;
+/// numbers such as `1.5` stay whole.
+fn words(text: &str) -> Vec<&str> {
+    let mut words = Vec::new();
+    for word in text.split_word_bounds() {
+        if word.contains(char::is_alphabetic) {
+            let parts = word.split_inclusive(['.', ':', '\'']);
+            for part in parts {
+                let name = part.trim_end_matches(['.', ':', '\'']);
+                words.extend([name, &part[name.len()..]].iter().filter(|s| !s.is_empty()));
+            }
+        } else {
+            words.push(word);
+        }
+    }
+    words
+}
+
+fn exclude_indentation(ranges: &mut Highlights, text: &str) {
+    let indentation = text.len() - text.trim_start().len();
+    for range in ranges.iter_mut() {
+        range.start = range.start.max(indentation);
+    }
+    ranges.retain(|range| range.start < range.end);
+}
+
 // Changed words separated only by whitespace read as one phrase. Keep the outer boundaries exact
 // and leave caller-supplied ranges untouched; only automatic refinement calls this helper.
-fn push_highlight(ranges: &mut Vec<Range<usize>>, range: Range<usize>, text: &str) {
+fn push_highlight(ranges: &mut Highlights, range: Range<usize>, text: &str) {
     if let Some(previous) = ranges.last_mut()
         && text[previous.end..range.start]
             .chars()
