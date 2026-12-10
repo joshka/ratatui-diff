@@ -12,6 +12,10 @@ version and JetBrains Mono; `pandoc` renders the standalone local guide. The sou
 generated HTML stay in ignored `media/`. Publish reviewed images separately using the
 [release workflow](releasing.md).
 
+On GitHub, `appearance.md` shows the screenshots the docs site captured from `main`. The local guide
+swaps those links for the captures in `media/`, so each site image must keep the same name as its
+`aardvark-` capture.
+
 ```sh
 just appearance
 ```

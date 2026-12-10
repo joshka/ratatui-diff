@@ -13,3 +13,9 @@ function Code(code)
     code,
   }, pandoc.Attr('', {'color-value'}))
 end
+
+-- The published guide links to the site's screenshots; the local guide embeds this build's captures.
+function Image(image)
+  image.src = image.src:gsub("^https://www%.joshka%.net/ratatui%-diff/assets/(.+)$", "media/aardvark-%1")
+  return image
+end

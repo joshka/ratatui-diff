@@ -7,7 +7,7 @@ Compare layouts and display options using a change to a client's retry settings:
 more retries, backoff, and support for rate-limited requests. All screenshots use the same source
 from the [interactive example](../examples/viewer.rs).
 
-![Split view aligns the changed timeout and retry count; the added backoff line has no old counterpart.](../media/aardvark-split.png)
+![Split view aligns the changed timeout and retry count; the added backoff line has no old counterpart.](https://www.joshka.net/ratatui-diff/assets/split.png)
 
 ## Choose a theme
 
@@ -52,7 +52,7 @@ let diff = Diff::new(&document)
     .mode(ViewMode::Unified);
 ```
 
-![Unified view shows the removed retry settings immediately before their replacements.](../media/aardvark-unified.png)
+![Unified view shows the removed retry settings immediately before their replacements.](https://www.joshka.net/ratatui-diff/assets/unified.png)
 
 Split view keeps old and new source adjacent, with blank rows aligning changes of different lengths.
 Replacements use bounded similarity anchors, preserving source order within unanchored gaps. Large
@@ -75,7 +75,7 @@ let diff = Diff::new(&document)
     .word_highlights(false);
 ```
 
-![With word highlights disabled, additions and deletions retain their row colors and markers.](../media/aardvark-lines-only.png)
+![With word highlights disabled, additions and deletions retain their row colors and markers.](https://www.joshka.net/ratatui-diff/assets/lines-only.png)
 
 Line numbers can be hidden independently. The change markers remain, preserving a non-color cue and
 recovering space for source text.
@@ -87,7 +87,7 @@ let diff = Diff::new(&document)
     .line_numbers(false);
 ```
 
-![Without line numbers, plus and minus markers still distinguish the two sides.](../media/aardvark-no-numbers.png)
+![Without line numbers, plus and minus markers still distinguish the two sides.](https://www.joshka.net/ratatui-diff/assets/no-numbers.png)
 
 ## Inspect whitespace
 
@@ -102,7 +102,7 @@ let diff = Diff::new(&document)
     .whitespace(true);
 ```
 
-![Visible space markers expose indentation in both panes.](../media/aardvark-whitespace.png)
+![Visible space markers expose indentation in both panes.](https://www.joshka.net/ratatui-diff/assets/whitespace.png)
 
 ## Fit narrow views
 
@@ -112,7 +112,7 @@ continuations show `↪`, dimmer than the numbers, in the number column. Empty a
 blank. Switching to unified view is another useful host choice. The widget does not switch modes
 automatically at a breakpoint.
 
-![At a narrow width, unwrapped split lines clip rather than running into the neighboring pane.](../media/aardvark-narrow-split.png)
+![At a narrow width, unwrapped split lines clip rather than running into the neighboring pane.](https://www.joshka.net/ratatui-diff/assets/narrow-split.png)
 
 ```rust
 let diff = Diff::new(&document)
@@ -122,7 +122,7 @@ let diff = Diff::new(&document)
     .wrap(true);
 ```
 
-![Wrapping preserves pane boundaries and marks continued source lines with dim arrows.](../media/aardvark-narrow-wrapped.png)
+![Wrapping preserves pane boundaries and marks continued source lines with dim arrows.](https://www.joshka.net/ratatui-diff/assets/narrow-wrapped.png)
 
 ## Use monochrome
 
@@ -137,7 +137,7 @@ let diff = Diff::new(&document)
     .wrap(true);
 ```
 
-![Monochrome uses markers and underlines to preserve change information.](../media/aardvark-mono.png)
+![Monochrome uses markers and underlines to preserve change information.](https://www.joshka.net/ratatui-diff/assets/mono.png)
 
 ## Add space around the widget
 
