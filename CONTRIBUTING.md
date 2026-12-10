@@ -1,6 +1,6 @@
 # Contributing
 
-Install stable Rust, nightly rustfmt, just, rumdl, cargo-deny, zizmor, actionlint, and typos.
+Install stable Rust, nightly rustfmt, just, rumdl, cargo-deny, zizmor, jactionlint, and typos.
 `cargo install cargo-rdme --locked` supplies the README synchronization check. The declared minimum
 compiler is Rust 1.98; local default compilation uses stable.
 

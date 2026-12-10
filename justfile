@@ -31,7 +31,7 @@ bench:
 example:
     cargo run --example viewer --locked
 ci-check:
-    actionlint
+    jactionlint
 zizmor:
     zizmor --no-progress --strict-collection --persona pedantic .github
 deny:
