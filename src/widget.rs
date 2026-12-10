@@ -155,14 +155,40 @@ impl FileSummary {
         }
     }
 
-    /// Fit the label to `width` cells, measuring the path as it is displayed, after tab stops,
-    /// control escapes, and zero-width markers.
+    /// Cells reserved at the right edge for counts, the optional meter, and their margins.
+    fn counts_width(&self, width: usize) -> usize {
+        self.changes.width()
+            + 2
+            + if self.meter(width).is_some() {
+                METER + 1
+            } else {
+                0
+            }
+    }
+
+    /// Inserted cells in the change meter, or `None` without line changes or room to show it.
+    ///
+    /// Both colors stay visible when both kinds of change are present.
+    fn meter(&self, width: usize) -> Option<usize> {
+        let total = self.added + self.removed;
+        let needed = self.path.width() + self.changes.width() + METER + 8;
+        if total == 0 || width < needed {
+            return None;
+        }
+        let inserted = (METER * self.added + total / 2) / total;
+        Some(inserted.clamp(
+            usize::from(self.added != 0),
+            METER - usize::from(self.removed != 0),
+        ))
+    }
+
+    /// Fit the disclosure and path beside the counts, measuring the path as it is displayed,
+    /// after tab stops, control escapes, and zero-width markers.
     fn label(&self, expanded: bool, width: usize, tab: usize) -> String {
         let disclosure = if expanded { '▾' } else { '▸' };
-        let suffix = format!(" · {}", self.changes);
-        let path_width = width.saturating_sub(2 + suffix.width());
+        let path_width = width.saturating_sub(2 + self.counts_width(width));
         if path_width == 0 {
-            return format!("{disclosure} {}", self.changes);
+            return disclosure.to_string();
         }
         let prefix = format!("{disclosure} {}", self.path);
         let shown = content(
@@ -171,7 +197,7 @@ impl FileSummary {
             tab,
         );
         if shown.width <= 2 + path_width {
-            return format!("{prefix}{suffix}");
+            return prefix;
         }
         // Keep whole graphemes whose every display cell fits before the ellipsis.
         let limit = 2 + path_width - 1;
@@ -181,9 +207,12 @@ impl FileSummary {
             .find(|glyph| glyph.column + glyph.width > limit)
             .and_then(|glyph| glyph.bytes.as_ref())
             .map_or(prefix.len(), |bytes| bytes.start);
-        format!("{}…{suffix}", &prefix[..end])
+        format!("{}…", &prefix[..end])
     }
 }
+
+/// Cells in a title bar's change meter.
+const METER: usize = 5;
 
 /// A navigation request resolved after rebuilding the displayed-row index.
 #[derive(Debug, Clone, Copy)]
@@ -199,7 +228,7 @@ enum RevealTarget {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum HitTest {
-    /// A whole-file expansion control. Metadata, hunk headers, and gaps remain [`Self::Header`].
+    /// A whole-file expansion control. Metadata and gaps remain [`Self::Header`].
     FileHeader {
         /// Document-scoped file identity; inspect expansion with [`DiffState::file_expanded`].
         fold: FileFold,
@@ -216,14 +245,14 @@ pub enum HitTest {
         /// Modified source range, when available.
         new: Option<SourceRange>,
     },
-    /// A line-number/change-marker gutter, without source bytes.
+    /// A gutter cell, including the unified separator, without source bytes.
     Gutter {
         /// Original source line, when available.
         old: Option<SourcePosition>,
         /// Modified source line, when available.
         new: Option<SourcePosition>,
     },
-    /// Metadata, a hunk header, or an unavailable-context cue.
+    /// Metadata, or a gap where the input omitted lines.
     /// Unavailable context has no expansion control or source coordinates.
     Header {
         /// Zero-based file index.
@@ -392,7 +421,7 @@ pub struct DiffState {
     screen: Vec<ScreenRow>,
     // Absolute screen-row indexes of file and hunk headers, in display order.
     files: Vec<usize>,
-    // (first displayed row, file, logical hunk-header row), including closed files.
+    // (first displayed row, file, first logical row of the hunk), including closed files.
     hunks: Vec<(usize, usize, usize)>,
     // Sorted (file index, source line, first screen row) tuples for binary lookup.
     old_sources: Vec<(usize, usize, usize)>,
@@ -871,7 +900,7 @@ impl DiffState {
     /// (&widget).render(area, &mut Buffer::empty(area), &mut state);
     /// let Some(HitTest::Source {
     ///     new: Some(source), ..
-    /// }) = state.hit_test(12, 7)
+    /// }) = state.hit_test(12, 6)
     /// else {
     ///     panic!("the second cell of 界 belongs to the same source grapheme");
     /// };
@@ -953,13 +982,7 @@ impl DiffState {
         } else {
             position(Side::New, content.new)
         };
-        let gutter = if !key.numbers {
-            1
-        } else if split {
-            self.digits + 2
-        } else {
-            self.digits * 2 + 3
-        };
+        let gutter = gutter_width(key.mode, key.numbers, self.digits);
         let gutter = gutter.min(pane);
         if screen.continuation && segment.is_empty() || old.is_none() && new.is_none() {
             return Some(HitTest::Padding);
@@ -1045,7 +1068,7 @@ impl DiffState {
         self.clamp();
     }
 
-    /// Jump to the next original hunk header, opening its containing file if collapsed.
+    /// Jump to the next hunk's gap row or first line, opening its containing file if collapsed.
     /// At a closed file header this opens that file's first hunk.
     ///
     /// Leaves the viewport unchanged if none exists. The target is clamped to the final viewport.
@@ -1053,9 +1076,9 @@ impl DiffState {
         self.jump(true, false);
     }
 
-    /// Jump to the last original hunk header above the top row, opening its file if collapsed.
+    /// Jump to the last hunk start above the top row, opening its file if collapsed.
     ///
-    /// Inside a hunk, this returns to its header. At its header, this selects the preceding hunk.
+    /// Inside a hunk, this returns to its start. At its start, this selects the preceding hunk.
     /// Leaves the viewport unchanged if none exists.
     pub fn previous_hunk(&mut self) {
         self.jump(false, false);
@@ -1369,9 +1392,10 @@ impl<'a> Diff<'a> {
 
     /// Show or hide line numbers. Visible by default.
     ///
-    /// Change markers remain adjacent to source text. Wrapped continuations use a dim `↪` in the
-    /// number column instead of repeating the number. The next render recalculates gutters and
-    /// wrapped rows.
+    /// Unified gutters also show `+` and `-`; split gutters mark changed lines with an edge bar.
+    /// Hiding numbers leaves one `+` or `-` per changed line in both modes. Wrapped continuations
+    /// use a dim `↪` in the number column instead of repeating the number. The next render
+    /// recalculates gutters and wrapped rows.
     pub fn line_numbers(mut self, visible: bool) -> Self {
         self.numbers = visible;
         self
@@ -1621,11 +1645,10 @@ impl<'a> Diff<'a> {
                     .new
                     .start
                     .saturating_add(usize::from(source.new.is_empty()));
-                if old_start > old_end || new_start > new_end {
-                    let mut gap = header(file, None, "… context unavailable", self.tab);
-                    gap.gap = true;
-                    state.rows.push(gap);
-                }
+                let omitted = (
+                    old_start.saturating_sub(old_end),
+                    new_start.saturating_sub(new_end),
+                );
                 old_end = source
                     .old
                     .end
@@ -1634,18 +1657,18 @@ impl<'a> Diff<'a> {
                     .new
                     .end
                     .saturating_add(usize::from(source.new.is_empty()));
-                let mut label = format!(
-                    "@@ -{},{} +{},{} @@",
-                    source.old.start,
-                    source.old.len(),
-                    source.new.start,
-                    source.new.len()
-                );
-                if let Some(heading) = &source.heading {
-                    label.push(' ');
-                    label.push_str(heading);
+                // A hunk that follows directly from the preceding lines needs no row of its own.
+                let label = gap_label(omitted, source.heading.as_deref());
+                if label.is_some() || source.lines.is_empty() {
+                    let mut gap = header(
+                        file,
+                        Some(hunk),
+                        label.as_deref().unwrap_or("empty hunk"),
+                        self.tab,
+                    );
+                    gap.gap = true;
+                    state.rows.push(gap);
                 }
-                state.rows.push(header(file, Some(hunk), &label, self.tab));
                 let mut n = 0;
                 let mut hidden = None;
                 while n < source.lines.len() {
@@ -1661,10 +1684,7 @@ impl<'a> Diff<'a> {
                     if let Some((index, start, _)) = hidden
                         && n == start
                     {
-                        let label = format!(
-                            "… {} unchanged lines · expand",
-                            state.folds[index].line_count()
-                        );
+                        let label = fold_label(state.folds[index].line_count(), usize::MAX);
                         let mut summary = header(file, Some(hunk), &label, self.tab);
                         summary.fold = Some(index);
                         state.rows.push(summary);
@@ -1802,25 +1822,16 @@ impl<'a> Diff<'a> {
                 row.left = header(row.file, None, &label, self.tab).left;
             }
             if let Some(index) = row.fold {
-                let count = state.folds[index].line_count();
-                let label = format!("… {count} unchanged lines · expand");
-                let label = if label.width() > usize::from(area.width) {
-                    format!("… {count} lines · expand")
-                } else {
-                    label
-                };
-                let label = if label.width() > usize::from(area.width) {
-                    format!("{count} · expand")
-                } else {
-                    label
-                };
+                let width = usize::from(area.width);
+                let width = width.saturating_sub(self.header_gutter(state.digits, width));
+                let label = fold_label(state.folds[index].line_count(), width);
                 row.left = header(row.file, row.hunk, &label, self.tab).left;
             }
         }
         // Horizontal scrolling and reveal measure the source pane, never a full-width header.
         state.content_width = self
             .pane_width(area.width, false)
-            .saturating_sub(self.gutter_width(state.digits, false))
+            .saturating_sub(self.gutter_width(state.digits))
             .max(1);
         let mut folded_screen = 0;
         let mut file_screen = 0;
@@ -1859,18 +1870,21 @@ impl<'a> Diff<'a> {
                 }
                 continue;
             }
-            let width = self
-                .pane_width(area.width, row.header)
-                .saturating_sub(self.gutter_width(state.digits, row.header))
+            let pane = self.pane_width(area.width, row.header);
+            let width = pane
+                .saturating_sub(self.row_gutter(row, state.digits, pane))
                 .max(1);
-            state.max_width = state
-                .max_width
-                .max(row.left.width)
-                .max(row.right.as_ref().map_or(0, |c| c.width));
+            // Title and gap rows stay in place while source scrolls beneath them.
+            if !row.file_header && !row.gap && row.fold.is_none() {
+                state.max_width = state
+                    .max_width
+                    .max(row.left.width)
+                    .max(row.right.as_ref().map_or(0, |c| c.width));
+            }
             let left = segments(
                 &row.left,
                 width,
-                self.wrap && row.fold.is_none() && !row.gap && !row.file_header,
+                self.wrap && row.fold.is_none() && !row.file_header,
             );
             let right = row
                 .right
@@ -1920,18 +1934,71 @@ impl<'a> Diff<'a> {
         }
     }
 
-    // Width must match the prefixes in `draw`: source numbers, change marker, and spaces.
-    fn gutter_width(self, digits: usize, header: bool) -> usize {
-        if header {
-            0
-        } else if !self.numbers {
-            1
-        } else if self.mode == ViewMode::Unified {
-            digits * 2 + 3
+    fn gutter_width(self, digits: usize) -> usize {
+        gutter_width(self.mode, self.numbers, digits)
+    }
+
+    // Metadata and gap text aligns with source where there is room, leaving the gutter for a cue.
+    fn header_gutter(self, digits: usize, width: usize) -> usize {
+        let gutter = self.gutter_width(digits);
+        if self.numbers && width >= gutter + 24 {
+            gutter
         } else {
-            digits + 2
+            2.min(width)
         }
     }
+
+    fn row_gutter(self, row: &Row, digits: usize, pane: usize) -> usize {
+        if row.file_header {
+            0
+        } else if row.header {
+            self.header_gutter(digits, pane)
+        } else {
+            self.gutter_width(digits).min(pane)
+        }
+    }
+}
+
+/// Cells before source text. Painting, wrapping, and hit testing share this width.
+///
+/// Unified gutters hold an edge bar, both numbers, the change marker, and the separator. Split
+/// gutters hold an edge bar and one number; the pane already identifies the side. Without numbers,
+/// both keep one change marker.
+fn gutter_width(mode: ViewMode, numbers: bool, digits: usize) -> usize {
+    match mode {
+        _ if !numbers => 1,
+        ViewMode::Unified => digits * 2 + 7,
+        ViewMode::Split => digits + 2,
+    }
+}
+
+/// Describe lines the input omitted before a hunk, or `None` when there is nothing to say.
+///
+/// A patch leaves out only unchanged lines, so both sides normally skip the same number.
+fn gap_label((old, new): (usize, usize), heading: Option<&str>) -> Option<String> {
+    let heading = heading.filter(|heading| !heading.is_empty());
+    let omitted = match old.max(new) {
+        0 => None,
+        1 if old == new => Some("1 unchanged line".into()),
+        count if old == new => Some(format!("{count} unchanged lines")),
+        _ => Some("lines not shown".into()),
+    };
+    match (omitted, heading) {
+        (Some(omitted), Some(heading)) => Some(format!("{omitted} · {heading}")),
+        (omitted, heading) => omitted.or_else(|| heading.map(Into::into)),
+    }
+}
+
+/// Describe an expandable fold, preserving the count and action as space shrinks.
+fn fold_label(count: usize, width: usize) -> String {
+    let noun = if count == 1 { "line" } else { "lines" };
+    [
+        format!("{count} unchanged {noun} · expand"),
+        format!("{count} {noun} · expand"),
+    ]
+    .into_iter()
+    .find(|label| label.width() <= width)
+    .unwrap_or_else(|| format!("{count} · expand"))
 }
 
 impl StatefulWidget for &Diff<'_> {
@@ -2032,19 +2099,22 @@ impl StatefulWidget for &Diff<'_> {
         {
             let row = &state.rows[screen.row];
             let pane_width = self.pane_width(area.width, row.header);
-            let gutter = self.gutter_width(state.digits, row.header).min(pane_width);
+            let gutter = self.row_gutter(row, state.digits, pane_width);
             let width = pane_width.saturating_sub(gutter);
             let py = area.y + y as u16;
-            let painter = if row.fold.is_some() || row.gap {
-                Diff {
-                    theme: DiffTheme {
-                        header: self.theme.gutter,
-                        ..self.theme
-                    },
-                    ..*self
-                }
+            let header_style = if row.file_header {
+                self.theme.title
+            } else if row.fold.is_some() || row.gap {
+                self.theme.gap
             } else {
-                *self
+                self.theme.header
+            };
+            let painter = Diff {
+                theme: DiffTheme {
+                    header: header_style,
+                    ..self.theme
+                },
+                ..*self
             };
             painter.draw(
                 &row.left,
@@ -2060,14 +2130,15 @@ impl StatefulWidget for &Diff<'_> {
                 state,
             );
             if row.file_header {
-                let counts = &state.file_summaries[row.file].changes;
-                let start = row.left.width.saturating_sub(counts.width());
-                self.color_counts(buf, area.x, py, usize::from(area.width), counts, start);
+                let summary = &state.file_summaries[row.file];
+                self.draw_title(&row.left, summary, area.x, py, usize::from(area.width), buf);
+            } else if row.header {
+                self.draw_header_gutter(row, screen, area, py, gutter, state.digits, buf);
             }
             if let Some(right) = &row.right {
                 let x = area.x + pane_width as u16;
                 if x < area.right() {
-                    buf[(x, py)].set_symbol("│").set_style(self.theme.gutter);
+                    buf[(x, py)].set_symbol("│").set_style(self.theme.separator);
                 }
                 let right_x = x.saturating_add(1);
                 let right_pane = usize::from(area.right().saturating_sub(right_x));
@@ -2090,6 +2161,108 @@ impl StatefulWidget for &Diff<'_> {
 }
 
 impl Diff<'_> {
+    /// Finish a title bar: dim the directory, then paint counts and the meter at the right edge.
+    fn draw_title(
+        self,
+        path: &Content,
+        summary: &FileSummary,
+        x: u16,
+        y: u16,
+        width: usize,
+        buf: &mut Buffer,
+    ) {
+        let title = self.theme.context.patch(self.theme.title);
+        let name = path
+            .glyphs
+            .iter()
+            .rfind(|glyph| &path.text[glyph.text.clone()] == "/")
+            .map_or(2, |glyph| glyph.column + 1);
+        // Dimming a palette color on the bar can make it unreadable; lighter weight is enough
+        // there.
+        let quiet = match (title.fg, title.bg) {
+            (Some(Color::Rgb(..)), Some(Color::Rgb(..))) => fade_style(title, 4, 5),
+            _ => title,
+        }
+        .remove_modifier(Modifier::BOLD);
+        for column in 0..name.min(width) {
+            buf[(x + column as u16, y)].set_style(quiet);
+        }
+        // Without distinct colors the meter carries no information.
+        let meter = summary
+            .meter(width)
+            .filter(|_| self.theme.insert.fg != self.theme.delete.fg);
+        let meter_width = if meter.is_some() { METER + 1 } else { 0 };
+        let start = width.saturating_sub(summary.changes.width() + meter_width + 1);
+        let start = start.max(path.width + 1);
+        if start >= width {
+            return;
+        }
+        buf.set_stringn(
+            x + start as u16,
+            y,
+            &summary.changes,
+            width - start,
+            self.theme.title,
+        );
+        self.color_counts(buf, x, y, width, &summary.changes, start);
+        let Some(inserted) = meter else {
+            return;
+        };
+        let start = start + summary.changes.width() + 1;
+        for cell in 0..METER.min(width.saturating_sub(start)) {
+            let side = if cell < inserted {
+                self.theme.insert
+            } else {
+                self.theme.delete
+            };
+            if let Some(fg) = side.fg {
+                buf[(x + (start + cell) as u16, y)]
+                    .set_symbol("■")
+                    .set_fg(fg);
+            }
+        }
+    }
+
+    /// Paint the omission cue and continue the separator through a metadata or gap row.
+    ///
+    /// In split view the label spans both panes, so the separator yields to text that crosses it.
+    #[allow(clippy::too_many_arguments)] // Geometry is explicit at the cell-writing boundary.
+    fn draw_header_gutter(
+        self,
+        row: &Row,
+        screen: &ScreenRow,
+        area: Rect,
+        y: u16,
+        gutter: usize,
+        digits: usize,
+        buf: &mut Buffer,
+    ) {
+        let aligned = self.numbers && gutter == self.gutter_width(digits);
+        let omits = row.gap || row.fold.is_some();
+        if omits && !screen.continuation && gutter != 0 {
+            let column = match self.mode {
+                ViewMode::Unified if aligned => digits * 2 + 1,
+                ViewMode::Split if aligned => digits,
+                _ => 0,
+            };
+            buf[(area.x + column as u16, y)].set_symbol("⋯");
+        }
+        let separator = match self.mode {
+            ViewMode::Unified if aligned => gutter - 2,
+            ViewMode::Split => self.pane_width(area.width, false),
+            ViewMode::Unified => return,
+        };
+        let neighborhood = separator.saturating_sub(1)..=separator + 1;
+        let clear = neighborhood
+            .filter(|&column| column < usize::from(area.width))
+            .all(|column| buf[(area.x + column as u16, y)].symbol() == " ");
+        if separator < usize::from(area.width) && clear {
+            buf[(area.x + separator as u16, y)]
+                .set_symbol("│")
+                .set_style(self.theme.separator);
+        }
+    }
+
     /// Color only count tokens, retaining the header background and modifiers.
     ///
     /// File paths are excluded by the caller, so `+` or `−` in a path cannot acquire diff colors.
@@ -2142,8 +2315,11 @@ impl Diff<'_> {
             Side::Old => &screen.left,
             Side::New => &screen.right,
         };
+        let missing = content.old.is_none() && content.new.is_none();
         let style = if header {
             self.theme.header
+        } else if missing {
+            self.theme.empty
         } else {
             match content.kind {
                 LineKind::Context => self.theme.context,
@@ -2179,43 +2355,71 @@ impl Diff<'_> {
                     format!("{n:>w$}", w = state.digits)
                 }
             };
-            let prefix = if !self.numbers {
-                format!("{marker}")
-            } else if self.mode == ViewMode::Unified {
-                format!(
-                    "{} {} {marker}",
+            let numbers = match self.mode {
+                _ if !self.numbers => String::new(),
+                ViewMode::Unified => format!(
+                    " {} {}",
                     number(content.old, Side::Old),
                     number(content.new, Side::New)
-                )
-            } else {
-                format!(
-                    "{} {marker}",
-                    number(
-                        if side == Side::Old {
-                            content.old
-                        } else {
-                            content.new
-                        },
-                        side
-                    )
-                )
+                ),
+                ViewMode::Split if side == Side::Old => {
+                    format!(" {}", number(content.old, side))
+                }
+                ViewMode::Split => format!(" {}", number(content.new, side)),
             };
-            buf.set_stringn(x, y, prefix, gutter, self.theme.gutter);
+            let changed = match content.kind {
+                LineKind::Context => None,
+                LineKind::Insert => Some(self.theme.insert_gutter),
+                LineKind::Delete => Some(self.theme.delete_gutter),
+            };
+            let row_style = self.theme.context.patch(style);
+            let number_style = row_style
+                .patch(self.theme.gutter)
+                .patch(changed.unwrap_or_default());
+            // The tint stops at the separator, or one cell before split source.
+            let separator = (self.numbers && self.mode == ViewMode::Unified)
+                .then(|| self.gutter_width(state.digits) - 2);
+            if self.numbers {
+                let tinted = separator.unwrap_or(gutter).min(gutter);
+                for column in 0..tinted {
+                    buf[(x + column as u16, y)].set_style(number_style);
+                }
+            }
+            buf.set_stringn(x, y, numbers, gutter, number_style);
             if screen.continuation {
                 for column in 0..gutter {
                     let cell = &mut buf[(x + column as u16, y)];
                     if cell.symbol() == "↪" {
-                        let cue = self.theme.context.patch(style).patch(self.theme.gutter);
-                        cell.set_style(ghost_style(cue, 2));
+                        cell.set_style(ghost_style(number_style, 2));
                     }
                 }
             }
-            let marker_column = self.gutter_width(state.digits, false) - 1;
-            if marker_column < gutter {
-                let cell = &mut buf[(x + marker_column as u16, y)];
+            // Markers take the row's foreground over the gutter's tint.
+            let marker_style = Style {
+                bg: number_style.bg,
+                ..row_style
+            };
+            let marker_column = match self.mode {
+                _ if !self.numbers => Some(0),
+                ViewMode::Unified => Some(state.digits * 2 + 3),
+                ViewMode::Split => None,
+            };
+            if self.numbers && changed.is_some() && gutter > 0 {
+                buf[(x, y)].set_symbol("▌").set_style(marker_style);
+            }
+            if let Some(column) = marker_column.filter(|&column| column < gutter) {
+                let cell = &mut buf[(x + column as u16, y)];
                 cell.reset();
-                cell.set_char(marker)
-                    .set_style(self.theme.context.patch(style));
+                cell.set_char(marker).set_style(if self.numbers {
+                    marker_style
+                } else {
+                    row_style
+                });
+            }
+            if let Some(column) = separator.filter(|&column| column < gutter) {
+                buf[(x + column as u16, y)]
+                    .set_symbol("│")
+                    .set_style(row_style.patch(self.theme.separator));
             }
         }
         if width == 0 || segment.is_empty() {
@@ -2382,11 +2586,16 @@ impl Diff<'_> {
 // Synthetic cues recede toward their composed background. RGB colors make the fraction explicit;
 // palette-owned colors retain the terminal's dim treatment because their actual RGB is unknown.
 fn ghost_style(style: Style, divisor: u16) -> Style {
+    fade_style(style, 1, divisor)
+}
+
+// Keep `part / whole` of an RGB foreground over its background.
+fn fade_style(style: Style, part: u16, whole: u16) -> Style {
     let (Some(Color::Rgb(r, g, b)), Some(Color::Rgb(br, bg, bb))) = (style.fg, style.bg) else {
         return style.add_modifier(Modifier::DIM);
     };
     let blend = |foreground: u8, background: u8| {
-        ((u16::from(foreground) + u16::from(background) * (divisor - 1)) / divisor) as u8
+        ((u16::from(foreground) * part + u16::from(background) * (whole - part)) / whole) as u8
     };
     style.fg(Color::Rgb(blend(r, br), blend(g, bg), blend(b, bb)))
 }
