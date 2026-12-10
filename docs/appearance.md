@@ -61,10 +61,12 @@ runs fall back to positional pairing; moved code is not detected. See
 
 ## Adjust word highlights and line numbers
 
-Word highlights help locate small edits inside a changed line. Automatic highlights join changed
-words across intervening whitespace, forming one highlighted phrase. Leading and trailing unchanged
-whitespace stays outside the phrase; caller-supplied ranges remain exact. Disable word highlights to
-show only row colors.
+Word highlights help locate small edits inside a changed line. Words end at punctuation, so changing
+`Some(1)` to `Some(2)` highlights only the numbers. Automatic highlights join changed words across
+intervening whitespace, forming one highlighted phrase. Unchanged whitespace around the phrase stays
+outside it, as does changed indentation unless nothing else changed. Lines with little in common
+show only row colors. Caller-supplied ranges remain exact. Disable word highlights to show only row
+colors everywhere.
 
 ```rust
 let diff = Diff::new(&document)
@@ -151,8 +153,8 @@ displayed row count, including wrapped lines.
 | Role         | Foreground | Row background | Changed-word background |
 | ------------ | ---------- | -------------- | ----------------------- |
 | Context      | `#b4bcca`  | `#0f141f`      | —                       |
-| Addition     | `#75cf84`  | `#162b25`      | `#254835`               |
-| Deletion     | `#e48383`  | `#30202a`      | `#4b2530`               |
+| Addition     | `#75cf84`  | `#162b25`      | `#175532`               |
+| Deletion     | `#e48383`  | `#30202a`      | `#651a2b`               |
 | Header       | `#52c4c0`  | `#0f141f`      | —                       |
 | Gutter       | `#6f7a8f`  | Inherits row   | —                       |
 

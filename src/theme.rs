@@ -105,10 +105,10 @@ impl DiffTheme {
                 .fg(Color::Rgb(0xe4, 0x83, 0x83))
                 .bg(Color::Rgb(0x30, 0x20, 0x2a)),
             insert_word: Style::default()
-                .bg(Color::Rgb(0x25, 0x48, 0x35))
+                .bg(Color::Rgb(0x17, 0x55, 0x32))
                 .add_modifier(Modifier::BOLD),
             delete_word: Style::default()
-                .bg(Color::Rgb(0x4b, 0x25, 0x30))
+                .bg(Color::Rgb(0x65, 0x1a, 0x2b))
                 .add_modifier(Modifier::BOLD),
             search_match: Style::default().add_modifier(Modifier::UNDERLINED),
             search_active: Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD),

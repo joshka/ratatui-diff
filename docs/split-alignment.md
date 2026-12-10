@@ -44,7 +44,9 @@ budget, and the dynamic program costs `O(deletions × insertions)`. Collecting i
 the fallback still traverse the run. These bounds do not bound whole-document comparison, glyph
 preparation, or first layout.
 
-Refinement retains its separate combined 8 KiB / 2,048-word pair limits and 256-line run limit.
+Refinement retains its separate combined 8 KiB / 2,048-token pair limits and 256-line run limit.
+Source-order pairs can be unrelated, so refinement also skips pairs below 40% similarity. They still
+share a row, but whole-line styling replaces word highlights that would cover most of the text.
 Existing explicit highlight ranges, including empty lists, remain authoritative. An unmatched line
 receives no automatic ranges and retains whole-line styling. There is no moved-line detection,
 syntax interpretation, dependency addition, or score during steady rendering. Alignment is prepared

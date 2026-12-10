@@ -400,10 +400,10 @@ fn structured_documents_reject_impossible_file_and_line_shapes() {
 fn automatic_highlights_join_phrases_but_preserve_unchanged_boundaries() {
     for (old, new, left, right) in [
         (
-            "  red fox keep blue jay  \n",
-            "  green owl keep white swan  \n",
-            vec![2..9, 15..23],
-            vec![2..11, 17..27],
+            "  red fox keeps the same blue jay  \n",
+            "  green owl keeps the same white swan  \n",
+            vec![2..9, 25..33],
+            vec![2..11, 27..37],
         ),
         (
             " α\tβ same \n",
@@ -429,6 +429,64 @@ fn automatic_highlights_join_phrases_but_preserve_unchanged_boundaries() {
             );
         }
     }
+}
+
+/// Highlighted text from the first deletion and insertion, or `None` for whole-line styling.
+fn changed_words(old: &str, new: &str) -> [Option<Vec<String>>; 2] {
+    let document = DiffDocument::from_text(old, new);
+    let lines = &document.files()[0].hunks[0].lines;
+    [LineKind::Delete, LineKind::Insert].map(|kind| {
+        let line = lines.iter().find(|line| line.kind == kind).unwrap();
+        let ranges = line.highlights.as_ref()?;
+        Some(ranges.iter().map(|r| line.text[r.clone()].into()).collect())
+    })
+}
+
+#[test]
+fn automatic_highlights_exclude_unchanged_code_around_punctuation() {
+    for (old, new, removed, added) in [
+        ("return;\n", "return false;\n", vec![], vec![" false"]),
+        (
+            "assert_eq!(state.selected(), Some(usize::MAX));\n",
+            "assert_eq!(state.selected(), Some(2));\n",
+            vec!["usize::MAX"],
+            vec!["2"],
+        ),
+        (
+            "state.select_next(list.clone());\n",
+            "state.select_last(list);\n",
+            vec!["select_next", ".clone()"],
+            vec!["select_last"],
+        ),
+        ("ratio: 1.5,\n", "ratio: 1.25,\n", vec!["1.5"], vec!["1.25"]),
+        ("I can't go\n", "I won't go\n", vec!["can"], vec!["won"]),
+    ] {
+        let [left, right] = changed_words(old, new);
+        assert_eq!(left.unwrap(), removed, "{old:?}");
+        assert_eq!(right.unwrap(), added, "{new:?}");
+    }
+}
+
+#[test]
+fn automatic_highlights_show_indentation_only_when_nothing_else_changed() {
+    let [left, right] = changed_words("    <a>docs</a>\n", "  <p><a>docs</a></p>\n");
+    assert_eq!(left.unwrap(), Vec::<String>::new());
+    assert_eq!(right.unwrap(), ["<p>", "</p>"]);
+
+    let [left, right] = changed_words("  value\n", "    value\n");
+    assert_eq!(left.unwrap(), ["  "]);
+    assert_eq!(right.unwrap(), ["    "]);
+}
+
+#[test]
+fn dissimilar_replacements_use_whole_line_styling() {
+    assert_eq!(
+        changed_words("{\n", "columnHelper.accessor(\"id\", {\n"),
+        [None, None]
+    );
+    let [left, right] = changed_words("},\n", "}),\n");
+    assert_eq!(left.unwrap(), Vec::<String>::new());
+    assert_eq!(right.unwrap(), [")"]);
 }
 
 #[test]

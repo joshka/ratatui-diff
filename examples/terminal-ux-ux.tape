@@ -15,11 +15,11 @@ Type "exec \"$RATATUI_DIFF_VIEWER\" --aardvark-ink"
 Enter
 Wait+Screen@5s "timeout_ms: 1500"
 AssertCells 29 10 '["1","5","0","0"]'
-AssertStyle 29 10 4 '{"fg":"#75cf84","bg":"#254835","bold":true}'
+AssertStyle 29 10 4 '{"fg":"#75cf84","bg":"#175532","bold":true}'
 Type "i"
 AssertStyle 29 10 4 '{"fg":"#75cf84","bg":"#162b25"}'
 Type "i"
-AssertStyle 29 10 4 '{"fg":"#75cf84","bg":"#254835","bold":true}'
+AssertStyle 29 10 4 '{"fg":"#75cf84","bg":"#175532","bold":true}'
 Type "n"
 AssertAbsent "   1  1"
 Type "n"
@@ -30,7 +30,7 @@ Wait+Screen@5s "1/3"
 AssertText "/status · 1/3"
 AssertCells 25 16 '["s","t","a","t","u","s"]'
 AssertStyle 25 16 6 '{"fg":"#0f141f","bg":"#b4bcca","bold":true,"inverse":true}'
-AssertStyle 13 17 6 '{"fg":"#e48383","bg":"#4b2530","bold":true,"underline":"single"}'
+AssertStyle 13 17 6 '{"fg":"#e48383","bg":"#30202a","underline":"single"}'
 Type "f"
 AssertText "/status · 2/3"
 Type "f"
@@ -55,7 +55,7 @@ MouseMove 32 10
 MouseUp Left
 Type "c"
 AssertText 'Text preview: "1500"'
-AssertStyle 29 10 4 '{"fg":"#254835","bg":"#75cf84","bold":true,"inverse":true}'
+AssertStyle 29 10 4 '{"fg":"#175532","bg":"#75cf84","bold":true,"inverse":true}'
 Escape
 MouseMove 29 8
 MouseDown Left

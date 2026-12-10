@@ -262,7 +262,7 @@ fn custom_overlay_preserves_word_modifiers_and_source_mapping() {
     use ratatui_core::style::{Color, Modifier, Style};
     use ratatui_core::widgets::StatefulWidget;
     use ratatui_diff::{Diff, DiffState, DiffTheme, HitTest};
-    let document = DiffDocument::from_text("old\n", "new\n");
+    let document = DiffDocument::from_text("old value\n", "new value\n");
     let mut state = DiffState::new();
     let area = Rect::new(0, 0, 40, 8);
     let mut buffer = Buffer::empty(area);
