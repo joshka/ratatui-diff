@@ -26,11 +26,11 @@ jobs:
       releases: ${{ steps.release.outputs.releases }}
       created: ${{ steps.release.outputs.releases_created }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: release-plz/action@18641b6c63063cc5ff8786ebf69cd57e8541bae1 # v0.5.140
+      - uses: release-plz/action@v0.5.140
         id: release
         with:
           command: release
@@ -48,11 +48,11 @@ jobs:
       pull-requests: write # Create and refresh release PRs.
       actions: write # Dispatch release PR CI.
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: release-plz/action@18641b6c63063cc5ff8786ebf69cd57e8541bae1 # v0.5.140
+      - uses: release-plz/action@v0.5.140
         id: pr
         with:
           command: release-pr
