@@ -19,3 +19,9 @@ maintainer feedback in its owning guide; keep this file as the map.
 For visible changes, show labeled Betamax before/after images in commentary, the final handoff, and
 the PR. Follow the
 [visual evidence workflow](docs/testing.md#visual-evidence-during-development-and-review).
+
+## GitHub Actions
+
+GitHub Actions are locked in `.github/workflows/actions.lock`. After changing any `uses:`, run
+`gh actions-lock` and commit both files. See `docs/github-actions.md`. Never edit or delete the
+lockfile by hand.

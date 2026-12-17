@@ -24,12 +24,12 @@ jobs:
     permissions:
       contents: write # Release tags/assets or reviewed release branches.
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.tag }}
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal
-      - uses: taiki-e/install-action@ab6895351a88b908e96a4697860d4ffea5e57dbe # v2.87.27
+      - uses: taiki-e/install-action@v2.90.12
         with:
           tool: just@1.58.0,betamax@0.1.22
       - run: just media
