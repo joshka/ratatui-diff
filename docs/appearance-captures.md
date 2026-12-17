@@ -75,11 +75,6 @@ its own screenshot paths so review links retain their original pixels. Inspect b
 and changed cells. Keep neutral empty partners, readable gutters, complete graphemes, and non-color
 change cues. Stop when further adjustments only substitute equivalent colors or add visual noise.
 
-## Remaining header work
-
-The current theme shares one style between file and hunk headers. Review separate header styles and
-old/new pane labels with narrow captures before extending the API.
-
 ## Framing and code colors
 
 `--capture VARIANT` in the viewer example renders only the selected widget. The capture script asks

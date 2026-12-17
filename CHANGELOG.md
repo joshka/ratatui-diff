@@ -15,7 +15,8 @@ First release: a unified and split diff widget for Ratatui, with state retained 
   and viewport anchoring across resizes and mode changes.
 - **Folding:** collapse whole files and fold retained unchanged context, including restoring saved
   file preferences before the first render.
-- **Headers and totals:** opt-in sticky file headers and an insertion/deletion totals row.
+- **Headers and totals:** file title bars with change counts, opt-in sticky file headers, and an
+  insertion/deletion totals row.
 - **Search:** case-sensitive literal search over available source, on either or both sides.
 - **Selection and pointer input:** source-anchored selection that extracts exact source text, and
   hit-testing from terminal cells to source graphemes, gutters, fold summaries, and file headers.

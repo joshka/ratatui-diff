@@ -168,13 +168,13 @@ fn hunk_headings_are_kept_and_rendered() {
     assert_eq!(hunks[0].heading.as_deref(), Some("fn retry() {"));
     assert_eq!(hunks[1].heading, None);
 
-    let area = Rect::new(0, 0, 40, 5);
+    let area = Rect::new(0, 0, 50, 5);
     let mut buffer = Buffer::empty(area);
     let mut state = DiffState::new();
     let diff = Diff::new(&document);
     diff.render(area, &mut buffer, &mut state);
-    let row: String = (0..area.width).map(|x| buffer[(x, 2)].symbol()).collect();
-    assert_eq!(row.trim_end(), "@@ -4,1 +4,1 @@ fn retry() {");
+    let row: String = (0..area.width).map(|x| buffer[(x, 1)].symbol()).collect();
+    assert_eq!(row.trim_end(), "   ⋯   │ 3 unchanged lines · fn retry() {");
 
     let mut files = document.files().to_vec();
     files[0].hunks[0].heading = Some("two\nlines".into());

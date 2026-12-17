@@ -22,16 +22,16 @@ State media/terminal-ux/diff-before.json
 Sleep 1800ms
 Caption "Press at new 1500; keep the drag active through resize"
 # Cell coordinates are pinned to this fixture and geometry.
-MouseMove 29 10
+MouseMove 33 9
 MouseDown Left
 Sleep 800ms
 # Keep the drag active while the terminal grid changes.
 Resize 50 16
-AssertCells 29 10 '["1","5","0","0"]'
+AssertCells 33 9 '["1","5","0","0"]'
 Sleep 1200ms
-# File headers remain visible at compact height; the source row stays at row 10.
+# File headers remain visible at compact height; the source row stays at row 9.
 Caption "Finish the drag, then c previews the exact selected source"
-MouseMove 32 10
+MouseMove 36 9
 Sleep 800ms
 MouseUp Left
 Type "c"

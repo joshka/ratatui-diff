@@ -70,10 +70,11 @@ identify folds across width and mode changes. Fold handles also retain document 
 radius; changing either clears expansion and rejects stale handles. `context_folds` includes
 expanded candidates so hosts can offer collapse controls. A collapsed fold is a synthetic
 `HitTest::Fold` with no source byte range or selection boundary. Known leading and inter-hunk gaps
-use an unavailable context cue with an ordinary header hit; no trailing gap is inferred from an
-unknown source extent. Context candidates and their expansion preferences remain available while
-their containing file is collapsed. File navigation visits its header without expanding it; hunk
-navigation opens the containing file and visits the original hunk header.
+become one row per hunk with the omitted line count and any hunk heading, and report an ordinary
+header hit. A hunk with neither has no row. No trailing gap is inferred from an unknown source
+extent. Context candidates and their expansion preferences remain available while their containing
+file is collapsed. File navigation visits its header without expanding it; hunk navigation opens the
+containing file and visits the hunk's gap row or first line.
 
 Search indexes and selection extraction include folded retained text. `scroll_to_source` accepts a
 retained line inside a collapsed fold, then expands and scrolls to it on the next render. Requested
@@ -86,13 +87,16 @@ and repository access if they need to construct a replacement document with more
 Split content uses equal source widths and one separator cell. At even widget widths, the spare
 rightmost cell is padding painted with the right row's style. It adds no source column, so wrapping
 and horizontal clipping stay synchronized. Missing partners and exhausted wrapped segments remain
-blank; missing partners use the context style and have no source identity.
+blank; missing partners use the `empty` style and have no source identity.
 
-Number gutters have one space before the change marker and no added space after it. The marker uses
-the source row's style, independently of the quieter numbers and pane separator. Wrapped screen rows
-retain a continuation flag: the first row shows numbers, later rows show a dim `↪`, and exhausted
-split sides show neither numbers nor markers. Unified context uses one continuation cue in the new
-number column. Source mapping continues to use the logical row's original numbers.
+Unified gutters hold an edge bar, both numbers, the change marker, and a separator. Split gutters
+hold an edge bar and one number, because the pane identifies the side. Without numbers, both keep
+one change marker. `gutter_width` is the single source of this geometry for layout, painting, and
+hit testing. Markers use the source row's foreground over the changed-number tint. Title bars and
+gap rows keep their position during horizontal scrolling. Wrapped screen rows retain a continuation
+flag: the first row shows numbers, later rows show a dim `↪`, and exhausted split sides show neither
+numbers nor markers. Unified context uses one continuation cue in the new number column. Source
+mapping continues to use the logical row's original numbers.
 
 Synthetic cues recede toward their composed background: whitespace uses a quarter of the RGB channel
 difference and continuation arrows use half of the number color's difference. Palette-owned colors
