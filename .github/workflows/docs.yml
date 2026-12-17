@@ -50,10 +50,10 @@ jobs:
         run: python3 scripts/site-media.py
       - name: Compile and run site code snippets
         run: python3 scripts/check-site-snippets.py
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
         with:
           package_json_file: site/package.json
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
       - name: Install site dependencies
