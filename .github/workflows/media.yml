@@ -29,7 +29,7 @@ jobs:
           ref: ${{ inputs.tag }}
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal
-      - uses: taiki-e/install-action@v2.90.12
+      - uses: taiki-e/install-action@v2.90.18
         with:
           tool: just@1.58.0,betamax@0.1.22
       - run: just media
