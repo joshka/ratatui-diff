@@ -10,6 +10,10 @@ produce no hunks. A context line stores its text once with both original source 
 comparison context counts discard omitted text, and parsed patches supply only their advertised hunk
 text. Neither input form promises retrieval of missing source.
 
+Line comparison enables Similar's indent heuristic, so an insertion or deletion with several
+equivalent positions follows blank lines and indentation as Git does. Parsed patches keep the
+positions they were given.
+
 Comparison and split layout share bounded, monotonic similarity anchors for deletion/insertion runs.
 Unanchored gaps and oversized runs pair in source order; see [split alignment](split-alignment.md).
 Comparison computes word ranges once. Automatic ranges join changed words separated only by

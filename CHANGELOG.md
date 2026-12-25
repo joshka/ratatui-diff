@@ -7,7 +7,8 @@ First release: a unified and split diff widget for Ratatui, with state retained 
 - **Inputs:** compare two strings (`DiffDocument::from_text`, `compare`), parse unified or Git
   patches including `git show`, `git log -p`, and `git format-patch` output (`parse`), or validate
   caller-built files and hunks (`new`). Renames, copies, binary and metadata-only changes, CRLF, and
-  missing final newlines are preserved; hunk headings are kept.
+  missing final newlines are preserved; hunk headings are kept. Comparison places ambiguous
+  insertions and deletions by blank lines and indentation, as Git does.
 - **Presentation:** unified or split view with similarity-aligned replacements, word highlights,
   Unicode-aware wrapping and clipping, line numbers, whitespace markers, tab stops, and four theme
   presets (`dark`, `light`, `monochrome`, `aardvark_ink`) with independently customizable styles.

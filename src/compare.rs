@@ -35,6 +35,10 @@ impl DiffDocument {
     /// counts discard omitted lines; the document cannot later recover them. Identical inputs
     /// still have no hunks, even with `usize::MAX`.
     ///
+    /// When an insertion or deletion could sit in several equivalent places, blank lines and
+    /// indentation decide, as with Git's `--indent-heuristic`. An added function is shown whole
+    /// rather than borrowing its neighbor's attribute or closing brace.
+    ///
     /// CRLF and final-newline differences participate in comparison. Replacement lines use bounded,
     /// monotonic similarity pairing for word highlights and split presentation. Oversized runs
     /// fall back to source order. Words end at punctuation, so `state.next` to `state.last`
@@ -53,7 +57,9 @@ impl DiffDocument {
     /// assert_eq!(document.files()[0].hunks[0].old, 2..3);
     /// ```
     pub fn compare(old: &str, new: &str, context: usize) -> Self {
-        let diff = TextDiff::from_lines(old, new);
+        let diff = TextDiff::configure()
+            .indent_heuristic(true)
+            .diff_lines(old, new);
         let mut hunks = Vec::new();
         let context = context.min(old.lines().count().max(new.lines().count()));
         for group in diff.grouped_ops(context) {
