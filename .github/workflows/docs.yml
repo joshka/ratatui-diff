@@ -68,7 +68,7 @@ jobs:
       - name: Verify built media are real images
         run: python3 scripts/site-media.py --check site/dist
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: site/dist
   deploy:
