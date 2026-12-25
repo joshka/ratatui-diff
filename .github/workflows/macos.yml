@@ -1,0 +1,26 @@
+# Separate from ci.yml so that merges and releases never wait for a scarce macOS runner.
+name: macOS
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: macos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    name: macOS tests (optional)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2.9.3
+      - run: cargo +stable test --all-targets --all-features --locked
+      - run: cargo +stable test --doc --all-features --locked
+      - run: cargo +stable test --no-default-features --lib --tests --locked
