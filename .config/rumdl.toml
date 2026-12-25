@@ -11,5 +11,7 @@ style = "aligned"
 
 # Site pages link to built routes and embed MDX/HTML figures, which file-based checks can't resolve.
 [per-file-ignores]
+# release-plz writes each changelog entry on one line, however long.
+"CHANGELOG.md" = ["MD013"]
 "site/**/*.md" = ["MD033", "MD057"]
 "site/**/*.mdx" = ["MD033", "MD057"]
