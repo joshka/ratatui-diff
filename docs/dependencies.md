@@ -9,9 +9,10 @@ Snapbox. Diffy was created by Brandon Williams and has substantial contributions
 Both have 2026 releases. Downloads indicate reach, including repeated CI downloads, not independent
 users or guarantees of reliability. Maintenance remains concentrated.
 
-Similar 3.2 supplies line and word comparison with Unicode support; enable std, text, inline, and
-unicode. Diffy 0.5 supplies multi-file Git parsing; disable default features, color, and binary
-decompression. The runtime graph adds unicode-segmentation and hashbrown rather than Git machinery.
+Similar 3.3 supplies line and word comparison with Unicode support and Git's indent heuristic for
+placing ambiguous line edits; enable std, text, inline, and unicode. Diffy 0.5 supplies multi-file
+Git parsing; disable default features, color, and binary decompression. The runtime graph adds
+unicode-segmentation and hashbrown rather than Git machinery.
 
 Imara-diff is used by Helix, but its latest published 0.2 release is from June 2025, and a formatter
 fix remains the subject of a release request. Gitoxide maintains a modified fork. Dissimilar is a
