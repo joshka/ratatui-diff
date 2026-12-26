@@ -27,6 +27,11 @@ workflow, and it fails if any of them failed, was cancelled, or was skipped. Whe
 it to `required`'s `needs:`. The check blocks merging only if the repository's branch rules require
 it.
 
+macOS tests run in their own workflow, `.github/workflows/macos.yml`, because GitHub often has no
+macOS runner to give. Neither merges nor releases wait for them. Treat a macOS job that ran and
+failed as a real failure. If a change could behave differently on macOS, run `just test` on a Mac
+before merging.
+
 The `lockfile` job runs `gh actions-lock --verify`. It fails when the lockfile doesn't match the
 workflows, or when a locked commit no longer checks out upstream.
 

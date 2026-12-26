@@ -679,3 +679,36 @@ fn insertions_after_a_line_must_follow_hunks_containing_it() {
     assert!(DiffDocument::new(vec![file(vec![containing.clone(), insert.clone()])]).is_ok());
     assert!(DiffDocument::new(vec![file(vec![insert, containing])]).is_err());
 }
+
+const TWO_TESTS: &str = "#[test]\nfn a() {}\n\n#[test]\nfn c() {}\n";
+const THREE_TESTS: &str = "#[test]\nfn a() {}\n\n#[test]\nfn b() {}\n\n#[test]\nfn c() {}\n";
+
+#[test]
+fn inserted_function_keeps_its_own_attribute() {
+    let document = DiffDocument::from_text(TWO_TESTS, THREE_TESTS);
+    let lines = &document.files()[0].hunks[0].lines;
+    let inserted: Vec<_> = lines
+        .iter()
+        .filter(|line| line.kind == LineKind::Insert)
+        .map(|line| (line.new, line.text.as_str()))
+        .collect();
+    assert_eq!(
+        inserted,
+        [(Some(4), "#[test]"), (Some(5), "fn b() {}"), (Some(6), "")]
+    );
+}
+
+#[test]
+fn deleted_function_keeps_its_own_attribute() {
+    let document = DiffDocument::from_text(THREE_TESTS, TWO_TESTS);
+    let lines = &document.files()[0].hunks[0].lines;
+    let deleted: Vec<_> = lines
+        .iter()
+        .filter(|line| line.kind == LineKind::Delete)
+        .map(|line| (line.old, line.text.as_str()))
+        .collect();
+    assert_eq!(
+        deleted,
+        [(Some(4), "#[test]"), (Some(5), "fn b() {}"), (Some(6), "")]
+    );
+}
