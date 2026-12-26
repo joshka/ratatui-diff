@@ -60,7 +60,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Dispatch CI on the release PR branch
-        if: steps.pr.outputs.pr != '' && steps.pr.outputs.pr != 'null'
+        if: steps.pr.outputs.prs_created == 'true'
         env:
           RELEASE_PR: ${{ steps.pr.outputs.pr }}
           GH_TOKEN: ${{ github.token }}
