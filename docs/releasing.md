@@ -7,11 +7,12 @@ before authorizing publication.
 
 ## Required evidence
 
-The `CI / required` aggregate fails unless formatting, platform/MSRV tests, stable/beta Clippy,
+The `CI / required` aggregate fails unless formatting, Linux/Windows/MSRV tests, stable/beta Clippy,
 documentation/package checks, policy checks, semver checks, and terminal acceptance all succeed.
-Tests include all features, doc tests, and default-disabled builds. Terminal acceptance downloads
-Betamax 0.1.22 with a verified digest, runs the viewer scenarios, rebuilds with `syntax`, and runs
-its interaction tape. Failure diagnostics upload with `always()`. See [testing](testing.md).
+macOS tests are [optional](github-actions.md#how-ci-gates-merges). Tests include all features, doc
+tests, and default-disabled builds. Terminal acceptance downloads Betamax 0.1.22 with a verified
+digest, runs the viewer scenarios, rebuilds with `syntax`, and runs its interaction tape. Failure
+diagnostics upload with `always()`. See [testing](testing.md).
 
 Release PRs created with `GITHUB_TOKEN` do not trigger ordinary pull-request workflows. The release
 workflow explicitly dispatches `ci.yml` on the returned PR branch. Verify the successful check
