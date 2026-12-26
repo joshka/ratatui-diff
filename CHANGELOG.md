@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.2.0](https://github.com/joshka/ratatui-diff/compare/v0.1.0...v0.2.0) - 2026-12-26
+
+### Other
+
+- Frame files with a title bar, separator, and gap rows ([#52](https://github.com/joshka/ratatui-diff/pull/52))
+
 - **Breaking:** `DiffTheme` gains `title`, `gap`, `separator`, `insert_gutter`, `delete_gutter`, and
   `empty`. Themes that list every field must add them; themes ending in `..DiffTheme::dark()` still
   compile.
