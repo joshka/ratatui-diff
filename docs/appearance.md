@@ -13,8 +13,9 @@ from the [interactive example](../examples/viewer.rs).
 
 `DiffTheme::aardvark_ink()` supplies an explicit dark RGB surface, green additions, and red
 deletions. Row backgrounds show the extent of each change; stronger backgrounds and bold text
-identify changed words. Dimmed neutral line numbers remain readable on either row color. Cyan file
-and hunk headers use the same ink background as the source.
+identify changed words. Each file opens with a grey title bar: a quiet directory, a bright cyan
+filename, and change counts with a small meter at the right edge. A separator in a similar grey runs
+down from the bar, beside the line numbers in unified view and between the panes in split view.
 
 ```rust
 use ratatui_diff::{Diff, DiffDocument, DiffTheme, ViewMode};
@@ -42,9 +43,11 @@ check its headers and word highlights against the terminal palette used by your 
 ## Choose unified or split view
 
 Unified view gives each line the full width. It suits narrow hosts and changes that read naturally
-from top to bottom. Old and new line numbers stay separate; `-` and `+` identify the source side.
-One space separates numbers from the change marker; source text follows the marker immediately.
-Numbers and the pane separator recede while change markers use the source row's color.
+from top to bottom. Old and new line numbers stay separate; `-` and `+` identify the source side. An
+edge bar and tinted line numbers mark changed rows, so runs of changes stand out while scanning.
+
+Lines the input left out appear as one quiet row, such as `⋯ 30 unchanged lines`, followed by the
+hunk heading when the patch supplies one. A hunk that starts at the first line needs no such row.
 
 ```rust
 let diff = Diff::new(&document)
@@ -54,7 +57,8 @@ let diff = Diff::new(&document)
 
 ![Unified view shows the removed retry settings immediately before their replacements.](https://www.joshka.net/ratatui-diff/assets/unified.png)
 
-Split view keeps old and new source adjacent, with blank rows aligning changes of different lengths.
+Split view keeps old and new source adjacent, with darker blank rows aligning changes of different
+lengths. The pane already identifies the side, so split gutters use the edge bar without `+` or `-`.
 Replacements use bounded similarity anchors, preserving source order within unanchored gaps. Large
 runs fall back to positional pairing; moved code is not detected. See
 [split alignment](split-alignment.md) for bounds and examples.
@@ -77,8 +81,8 @@ let diff = Diff::new(&document)
 
 ![With word highlights disabled, additions and deletions retain their row colors and markers.](https://www.joshka.net/ratatui-diff/assets/lines-only.png)
 
-Line numbers can be hidden independently. The change markers remain, preserving a non-color cue and
-recovering space for source text.
+Line numbers can be hidden independently. One `+` or `-` per line remains in both views, preserving
+a non-color cue and recovering space for source text.
 
 ```rust
 let diff = Diff::new(&document)
@@ -126,8 +130,8 @@ let diff = Diff::new(&document)
 
 ## Use monochrome
 
-Monochrome retains `+` and `-`, with underlines for changed words. The host terminal supplies the
-foreground and background. Switching themes preserves the viewport.
+Monochrome retains the edge bar, and `+` and `-` in unified view, with underlines for changed words.
+The host terminal supplies the foreground and background. Switching themes preserves the viewport.
 
 ```rust
 let diff = Diff::new(&document)
@@ -155,19 +159,26 @@ displayed row count, including wrapped lines.
 | Context      | `#b4bcca`  | `#0f141f`      | —                       |
 | Addition     | `#75cf84`  | `#162b25`      | `#175532`               |
 | Deletion     | `#e48383`  | `#30202a`      | `#651a2b`               |
-| Header       | `#52c4c0`  | `#0f141f`      | —                       |
-| Gutter       | `#6f7a8f`  | Inherits row   | —                       |
+| Title bar    | `#52c4c0`  | `#2a2f3a`      | —                       |
+| Metadata     | `#52c4c0`  | `#0f141f`      | —                       |
+| Gap          | `#8c95a7`  | `#191e29`      | —                       |
+| Separator    | `#3d424d`  | Inherits row   | —                       |
+| Line number  | `#6f7a8f`  | Inherits row   | —                       |
+| Added number | `#69ba78`  | `#1e382d`      | —                       |
+| Deleted no.  | `#d67c7d`  | `#3e2831`      | —                       |
+| No partner   | —          | `#0c1019`      | —                       |
 
 The source foregrounds and base come from the Aardvark Ink Ghostty palette; the dimmed gutter and
 tinted change backgrounds are chosen for this widget. Rendered-cell tests require at least 4.5:1
-foreground/background contrast for source text, headers, change markers, and changed words. The
-quieter number and separator colors retain at least 3:1 contrast against their row backgrounds. With
-explicit RGB foregrounds and backgrounds, whitespace markers retain one-quarter of the
-foreground-to-background channel difference; continuation arrows retain one-half of the
-number-to-background difference. These blends preserve each cell's background and word modifiers.
-They establish a consistent hierarchy, not a perceptual contrast standard. When either color is
-terminal-owned, synthetic cues use the terminal's dim modifier. Change markers and underlines
-preserve cues without color. Terminal rendering and font settings can still affect readability.
+foreground/background contrast for source text, title bars, gap rows, change markers, changed line
+numbers, and changed words. Quieter unchanged line numbers retain at least 3:1 contrast. The
+separator is decorative and has no minimum. With explicit RGB foregrounds and backgrounds,
+whitespace markers retain one-quarter of the foreground-to-background channel difference;
+continuation arrows retain one-half of the number-to-background difference. These blends preserve
+each cell's background and word modifiers. They establish a consistent hierarchy, not a perceptual
+contrast standard. When either color is terminal-owned, synthetic cues use the terminal's dim
+modifier. Change markers and underlines preserve cues without color. Terminal rendering and font
+settings can still affect readability.
 
 ## Run the example
 

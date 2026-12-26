@@ -12,8 +12,8 @@ Hide
 Type "exec \"$RATATUI_DIFF_VIEWER\" --fixture syntax --aardvark-ink --syntax Coldark-Dark --syntax-contrast"
 Enter
 Wait+Screen@5s "syntax on (h)"
-AssertCells 9 7 '["f","n"]'
-AssertStyle 9 7 2 '{"fg":"#e9ae7e","bg":"#0f141f"}'
+AssertCells 13 6 '["f","n"]'
+AssertStyle 13 6 2 '{"fg":"#e9ae7e","bg":"#0f141f"}'
 Caption "Prepared syntax: keywords, strings, comments; diff backgrounds remain visible"
 Show
 Screenshot media/terminal-ux/syntax-on-v1.png
@@ -22,16 +22,16 @@ Sleep 1800ms
 Caption "h hides syntax without changing the document or its layout"
 Type "h"
 Wait+Screen@5s "syntax off (h)"
-AssertCells 9 7 '["f","n"]'
-AssertStyle 9 7 2 '{"fg":"#b4bcca","bg":"#0f141f"}'
+AssertCells 13 6 '["f","n"]'
+AssertStyle 13 6 2 '{"fg":"#b4bcca","bg":"#0f141f"}'
 Screenshot media/terminal-ux/syntax-off-v1.png
 State media/terminal-ux/syntax-off-v1.json
 Sleep 1800ms
 Caption "h restores the prepared colors without tokenizing during rendering"
 Type "h"
 Wait+Screen@5s "syntax on (h)"
-AssertCells 9 7 '["f","n"]'
-AssertStyle 9 7 2 '{"fg":"#e9ae7e","bg":"#0f141f"}'
+AssertCells 13 6 '["f","n"]'
+AssertStyle 13 6 2 '{"fg":"#e9ae7e","bg":"#0f141f"}'
 Sleep 1800ms
 Hide
 Type "q"

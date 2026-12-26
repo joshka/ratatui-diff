@@ -153,7 +153,7 @@ fn unavailable_context_never_exposes_a_fold_or_source() {
             (2..82)
                 .map(|x| buffer[(x, y)].symbol())
                 .collect::<String>()
-                .contains("context unavailable")
+                .contains("22 unchanged lines")
         })
         .unwrap();
     assert_eq!(state.hit_test(2, y), Some(HitTest::Header { file: 0 }));
