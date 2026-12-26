@@ -23,7 +23,8 @@ alone, without any application chrome.
 ## Unified or split
 
 Unified view gives each line the full width, which suits narrow hosts and changes that read top to
-bottom. Old and new line numbers sit in separate columns, and `-` and `+` mark each side.
+bottom. Old and new line numbers sit in separate columns, and `-` and `+` mark each side. Lines the
+input left out appear as one quiet row, such as `⋯ 30 unchanged lines`.
 
 ```rust
 use ratatui_diff::{Diff, DiffDocument, DiffTheme, ViewMode};
@@ -36,9 +37,9 @@ let diff = Diff::new(&document)
 
 ![Unified view shows the removed retry settings immediately before their replacements.](/ratatui-diff/assets/unified.png)
 
-Split view keeps old and new source side by side. Blank rows keep changes of different lengths
-aligned. Replacements pair lines by similarity within bounds, preserving source order; moved code is
-not detected.
+Split view keeps old and new source side by side, so it marks changes with an edge bar instead of
+`-` and `+`. Darker blank rows keep changes of different lengths aligned. Replacements pair lines by
+similarity within bounds, preserving source order; moved code is not detected.
 
 ```rust
 let diff = Diff::new(&document)
@@ -65,8 +66,8 @@ let diff = Diff::new(&document)
 
 ![With word highlights disabled, additions and deletions keep their row colors and markers.](/ratatui-diff/assets/lines-only.png)
 
-Hiding line numbers recovers space for source. The `+` and `-` markers stay, so the change is still
-visible without relying on color.
+Hiding line numbers recovers space for source. One `+` or `-` per line remains in both views, so the
+change is still visible without relying on color.
 
 ```rust
 let diff = Diff::new(&document)
@@ -129,8 +130,8 @@ Each `DiffTheme` style can be customized independently, starting from one of fou
 `aardvark_ink()` needs truecolor support and also sets the widget background. Its source text,
 headers, markers, and changed words keep at least 4.5:1 contrast against their row backgrounds.
 
-Monochrome keeps `+` and `-` and underlines changed words, so the diff stays readable with no color
-at all:
+Monochrome keeps the edge bar, `+` and `-` in unified view, and underlines for changed words, so the
+diff stays readable with no color at all:
 
 ```rust
 let diff = Diff::new(&document)

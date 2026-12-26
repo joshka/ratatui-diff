@@ -25,16 +25,15 @@ State media/terminal-ux/sticky/start.json
 Sleep 250ms
 
 Type@100ms "jjjjjjjj"
-# Wait for a hunk header that only scrolling reveals.
-Wait+Screen "@@ -41,7 +45,9 @@"
-AssertText "route 24: revised"
+# Wait for a change that only scrolling reveals.
+Wait+Screen "route 24: revised"
 # Candidate begin
 # Row 3 is the pinned header; column 2 is its fold marker.
 AssertCells 2 3 '["▾"," ","s","r","c","/","r","o","u","t","e","s",".","t","x","t"]'
-AssertStyle 4 3 14 '{"fg":"#52c4c0","bg":"#0f141f","bold":true}'
-# "+9" is two cells starting at column 21.
-AssertStyle 21 3 2 '{"fg":"#75cf84","bg":"#0f141f","bold":true}'
-AssertStyle 24 3 2 '{"fg":"#e48383","bg":"#0f141f","bold":true}'
+AssertStyle 8 3 10 '{"fg":"#52c4c0","bg":"#2a2f3a","bold":true}'
+# The counts sit at the right edge; "+9" is two cells starting at column 78.
+AssertStyle 78 3 2 '{"fg":"#75cf84","bg":"#2a2f3a","bold":true}'
+AssertStyle 81 3 2 '{"fg":"#e48383","bg":"#2a2f3a","bold":true}'
 # Candidate end
 # Baseline: AssertAbsent "src/routes.txt"
 
@@ -103,7 +102,7 @@ Sleep 250ms
 Type "Zd"
 Home
 AssertText "3 files · +27 −9"
-AssertAbsent "@@"
+AssertAbsent "unchanged lines"
 
 Caption "AFTER | Folding preserves counts; document totals stay above the header"
 Screenshot media/terminal-ux/sticky/totals.png

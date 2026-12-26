@@ -556,8 +556,8 @@ fn run(
                 }
                 KeyCode::Char('p') => {
                     pointer = Some((
-                        body_area.x.saturating_add(15),
-                        body_area.y.saturating_add(5),
+                        body_area.x.saturating_add(19),
+                        body_area.y.saturating_add(4),
                     ))
                 }
                 KeyCode::Char('w') => wrap = !wrap,

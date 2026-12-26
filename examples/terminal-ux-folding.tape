@@ -12,8 +12,8 @@ Hide
 Type "exec \"$RATATUI_DIFF_VIEWER\" --fixture context --aardvark-ink"
 Enter
 Wait+Screen@5s "22 unchanged lines"
-AssertCells 2 5 '["…"," ","2"," ","u","n","c","h","a","n","g","e","d"]'
-AssertStyle 2 5 13 '{"fg":"#6f7a8f","bg":"#0f141f"}'
+AssertCells 13 4 '["2"," ","u","n","c","h","a","n","g","e","d"]'
+AssertStyle 13 4 11 '{"fg":"#8c95a7","bg":"#191e29"}'
 AssertAbsent "rule 20:"
 Caption "Collapsed: retained context around edits; 22 middle lines hidden"
 Show
@@ -35,8 +35,8 @@ Home
 AssertText "22 unchanged lines"
 Sleep 1500ms
 Caption "A mouse click opens the middle fold"
-AssertCells 2 14 '["…"," ","2","2"," ","u","n","c","h","a","n","g","e","d"]'
-MouseMove 10 14
+AssertCells 13 13 '["2","2"," ","u","n","c","h","a","n","g","e","d"]'
+MouseMove 15 13
 MouseDown Left
 MouseUp Left
 AssertText "rule 10:"
@@ -69,17 +69,18 @@ Resize 70 23
 AssertText "rule 20:"
 Sleep 1000ms
 Hide
-# Known patch gaps report unavailable context and cannot create a source selection.
+# Lines the patch omitted are counted, but offer no expansion and cannot create a source selection.
 Escape
 Type "swm"
 Resize 70 24
 End
-AssertCells 2 11 '["…"," ","c","o","n","t","e","x","t"," ","u","n","a","v","a","i","l","a","b","l","e"]'
-MouseMove 10 11
+AssertCells 13 12 '["2","2"," ","u","n","c","h","a","n","g","e","d"]'
+MouseMove 15 12
 MouseDown Left
 MouseUp Left
 Type "c"
 AssertAbsent "Text preview:"
-AssertText "context unavailable"
+AssertText "22 unchanged lines"
+AssertAbsent "expand"
 State media/terminal-ux/folding-unavailable-20261009.json
 Type "q"

@@ -45,21 +45,21 @@ fn colored_counts_keep_header_background_and_paths() {
         let mut buffer = Buffer::empty(area);
         (&Diff::new(&document).theme(theme)).render(area, &mut buffer, &mut state);
         let text = row(&buffer, 3);
-        assert!(text.contains("+path−.rs · +2 −1"));
+        assert!(text.starts_with("▾ +path−.rs  "), "{text}");
         // A sign in the path is a label, not a statistic.
-        assert_eq!(buffer[(4, 3)].fg, theme.header.fg.unwrap_or_default());
-        let plus = text.chars().position(|c| c == '·').unwrap() + 2;
+        assert_eq!(buffer[(4, 3)].fg, theme.title.fg.unwrap_or_default());
+        let plus = text.chars().position(|c| c == '2').unwrap() - 1;
         assert_eq!(
             buffer[(area.x + plus as u16, 3)].fg,
-            theme.insert.fg.or(theme.header.fg).unwrap_or_default()
+            theme.insert.fg.or(theme.title.fg).unwrap_or_default()
         );
         assert_eq!(
             buffer[(area.x + plus as u16, 3)].bg,
-            theme.header.bg.unwrap_or_default()
+            theme.title.bg.unwrap_or_default()
         );
         assert_eq!(
             buffer[(area.x + plus as u16 + 3, 3)].fg,
-            theme.delete.fg.or(theme.header.fg).unwrap_or_default()
+            theme.delete.fg.or(theme.title.fg).unwrap_or_default()
         );
     }
 }
@@ -124,5 +124,8 @@ fn pinned_totals_do_not_scroll_or_claim_source_hits() {
     assert_eq!(row(&buffer, 3), summary);
     assert_eq!(state.offset(), 4);
     assert!(state.hit_test(2, 3).is_none());
-    assert!(matches!(state.hit_test(9, 4), Some(HitTest::Source { .. })));
+    assert!(matches!(
+        state.hit_test(14, 4),
+        Some(HitTest::Source { .. })
+    ));
 }

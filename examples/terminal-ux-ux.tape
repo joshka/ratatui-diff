@@ -14,12 +14,12 @@ Hide
 Type "exec \"$RATATUI_DIFF_VIEWER\" --aardvark-ink"
 Enter
 Wait+Screen@5s "timeout_ms: 1500"
-AssertCells 29 10 '["1","5","0","0"]'
-AssertStyle 29 10 4 '{"fg":"#75cf84","bg":"#175532","bold":true}'
+AssertCells 33 9 '["1","5","0","0"]'
+AssertStyle 33 9 4 '{"fg":"#75cf84","bg":"#175532","bold":true}'
 Type "i"
-AssertStyle 29 10 4 '{"fg":"#75cf84","bg":"#162b25"}'
+AssertStyle 33 9 4 '{"fg":"#75cf84","bg":"#162b25"}'
 Type "i"
-AssertStyle 29 10 4 '{"fg":"#75cf84","bg":"#175532","bold":true}'
+AssertStyle 33 9 4 '{"fg":"#75cf84","bg":"#175532","bold":true}'
 Type "n"
 AssertAbsent "   1  1"
 Type "n"
@@ -28,9 +28,9 @@ Type "/status"
 Enter
 Wait+Screen@5s "1/3"
 AssertText "/status · 1/3"
-AssertCells 25 16 '["s","t","a","t","u","s"]'
-AssertStyle 25 16 6 '{"fg":"#0f141f","bg":"#b4bcca","bold":true,"inverse":true}'
-AssertStyle 13 17 6 '{"fg":"#e48383","bg":"#30202a","underline":"single"}'
+AssertCells 29 15 '["s","t","a","t","u","s"]'
+AssertStyle 29 15 6 '{"fg":"#0f141f","bg":"#b4bcca","bold":true,"inverse":true}'
+AssertStyle 17 16 6 '{"fg":"#e48383","bg":"#30202a","underline":"single"}'
 Type "f"
 AssertText "/status · 2/3"
 Type "f"
@@ -49,23 +49,23 @@ AssertText "/zzzz · 0/0"
 Escape
 AssertAbsent "/zzzz"
 # Select new 1500, then verify old-side 500 independently.
-MouseMove 29 10
+MouseMove 33 9
 MouseDown Left
-MouseMove 32 10
+MouseMove 36 9
 MouseUp Left
 Type "c"
 AssertText 'Text preview: "1500"'
-AssertStyle 29 10 4 '{"fg":"#175532","bg":"#75cf84","bold":true,"inverse":true}'
+AssertStyle 33 9 4 '{"fg":"#175532","bg":"#75cf84","bold":true,"inverse":true}'
 Escape
-MouseMove 29 8
+MouseMove 33 7
 MouseDown Left
-MouseMove 31 8
+MouseMove 35 7
 MouseUp Left
 Type "c"
 AssertText 'Text preview: "500"'
 Escape
 # A gutter click reports metadata and must not select source.
-MouseMove 3 8
+MouseMove 3 7
 MouseDown Left
 MouseUp Left
 Type "c"
@@ -79,16 +79,16 @@ AssertAbsent "Text preview:"
 # The file header toggles its body; restore it before testing the blank split counterpart.
 MouseDown Left
 MouseUp Left
-AssertCells 29 10 '["1","5","0","0"]'
+AssertCells 33 9 '["1","5","0","0"]'
 Type "s"
-MouseMove 20 10
+MouseMove 20 9
 MouseDown Left
 MouseUp Left
 Type "c"
 AssertAbsent "Text preview:"
 Type "s"
 # Return to the new source, select with keyboard from the pointer anchor.
-MouseMove 29 10
+MouseMove 33 9
 Type "v"
 Right 4
 Type "c"

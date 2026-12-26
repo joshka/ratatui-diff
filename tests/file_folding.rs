@@ -43,7 +43,8 @@ fn closed_files_keep_headers_counts_and_no_source_hits() {
     let buffer = paint(&document, &mut state, ViewMode::Split, 60);
     assert_eq!(state.row_count(), 2);
     let header: String = (2..62).map(|x| buffer[(x, 3)].symbol()).collect();
-    assert!(header.contains("▸ src/first.rs · +2 −2"));
+    assert!(header.starts_with("▸ src/first.rs  "), "{header}");
+    assert!(header.trim_end().ends_with("+2 −2 ■■■■■"), "{header}");
     assert!(matches!(state.hit_test(2,3),Some(HitTest::FileHeader{fold}) if fold.file()==0));
     assert!(state.source_at(0, Side::New).is_none());
     assert!(matches!(state.hit_test(2, 5), Some(HitTest::Padding)));
@@ -91,7 +92,7 @@ fn source_and_hunk_navigation_open_file_without_losing_context_preferences() {
     assert!(state.file_expanded(&file));
     assert!(matches!(
         state.hit_test(2, 3),
-        Some(HitTest::Header { file: 0 })
+        Some(HitTest::Fold { fold }) if fold == context
     ));
     state.set_file_expanded(&file, false);
     paint(&document, &mut state, ViewMode::Unified, 60);

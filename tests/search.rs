@@ -220,7 +220,7 @@ fn one_occurrence_can_paint_across_wrapped_rows() {
     let mut state = DiffState::new();
     state.set_search(&document, "defghi", None);
     state.next_match();
-    let area = Rect::new(0, 0, 10, 8);
+    let area = Rect::new(0, 0, 14, 8);
     let mut buffer = Buffer::empty(area);
     (&Diff::new(&document)
         .wrap(true)
