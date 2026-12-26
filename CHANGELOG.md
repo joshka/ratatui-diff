@@ -4,15 +4,14 @@
 
 ## [0.2.0](https://github.com/joshka/ratatui-diff/compare/v0.1.0...v0.2.0) - 2026-12-26
 
-### Other
-
-- Frame files with a title bar, separator, and gap rows ([#52](https://github.com/joshka/ratatui-diff/pull/52))
+### Changed
 
 - **Breaking:** `DiffTheme` gains `title`, `gap`, `separator`, `insert_gutter`, `delete_gutter`, and
   `empty`. Themes that list every field must add them; themes ending in `..DiffTheme::dark()` still
   compile.
 - Files are framed by a title bar with change counts and a separator. One row for skipped unchanged
-  lines replaces the `@@` row, and changed rows are marked in the gutter.
+  lines replaces the `@@` row, and changed rows are marked in the gutter
+  ([#52](https://github.com/joshka/ratatui-diff/pull/52)).
 
 ## [0.1.0](https://github.com/joshka/ratatui-diff/compare/v0.0.0...v0.1.0) - 2026-12-25
 
