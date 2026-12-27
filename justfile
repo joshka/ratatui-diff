@@ -15,6 +15,7 @@ test:
     cargo test --all-targets --all-features --locked
     cargo test --doc --all-features --locked
     cargo test --no-default-features --lib --tests --locked
+    cargo test --features syntax-fancy --lib --tests --locked
 clippy:
     cargo clippy --all-targets --all-features --locked -- -D warnings
 docs:

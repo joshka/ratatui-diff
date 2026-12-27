@@ -22,7 +22,7 @@ mod fixtures;
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     let mut arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
-    #[cfg(feature = "syntax")]
+    #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
     if arguments.as_slice() == ["--syntax-licenses"] {
         print!("{}", ratatui_diff::SyntaxHighlighter::acknowledgements());
         return Ok(());
@@ -31,7 +31,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         println!(
             "usage: viewer [--fixture NAME] [--aardvark-ink | --capture VARIANT | --measure VARIANT COLUMNS]\n\nUse --sticky-headers to keep the current file header visible.\n\nFixtures: showcase (default), context, files, alignment, unicode, unicode-text, whitespace, multi-file, patch, jj, syntax\nCapture variants: unified, inline, split, wrapped, whitespace, lines-only, no-numbers, mono"
         );
-        #[cfg(feature = "syntax")]
+        #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
         println!("Syntax: --syntax THEME [--syntax-contrast], --syntax-licenses; h toggles prepared syntax.
 Use --fixture syntax for complete Rust sources; other fixtures use best-effort retained input.");
         return Ok(());
@@ -47,7 +47,7 @@ Use --fixture syntax for complete Rust sources; other fixtures use best-effort r
         arguments.drain(index..=index + 1);
     }
     let document = fixtures::load(fixture)?;
-    #[cfg(feature = "syntax")]
+    #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
     let syntax_contrast = if let Some(index) = arguments
         .iter()
         .position(|argument| *argument == "--syntax-contrast")
@@ -57,7 +57,7 @@ Use --fixture syntax for complete Rust sources; other fixtures use best-effort r
     } else {
         false
     };
-    #[cfg(feature = "syntax")]
+    #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
     let syntax = if let Some(index) = arguments
         .iter()
         .position(|argument| *argument == "--syntax")
@@ -72,7 +72,7 @@ Use --fixture syntax for complete Rust sources; other fixtures use best-effort r
     };
     if let ["--capture", variant] = arguments.as_slice() {
         let widget = capture_widget(&document, variant)?;
-        #[cfg(feature = "syntax")]
+        #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
         let widget = if let Some(styles) = &syntax {
             widget.syntax_styles(styles)?
         } else {
@@ -85,7 +85,7 @@ Use --fixture syntax for complete Rust sources; other fixtures use best-effort r
     }
     if let ["--measure", variant, columns] = arguments.as_slice() {
         let widget = capture_widget(&document, variant)?;
-        #[cfg(feature = "syntax")]
+        #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
         let widget = if let Some(styles) = &syntax {
             widget.syntax_styles(styles)?
         } else {
@@ -109,7 +109,7 @@ Use --fixture syntax for complete Rust sources; other fixtures use best-effort r
                     .into(),
             ),
         };
-    #[cfg(feature = "syntax")]
+    #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
     if syntax_contrast && color_theme != DiffTheme::aardvark_ink() {
         return Err("--syntax-contrast requires --aardvark-ink for interactive viewing".into());
     }
@@ -121,7 +121,7 @@ Use --fixture syntax for complete Rust sources; other fixtures use best-effort r
             color_theme,
             document,
             sticky_headers,
-            #[cfg(feature = "syntax")]
+            #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
             syntax,
         )
     })();
@@ -132,7 +132,7 @@ Use --fixture syntax for complete Rust sources; other fixtures use best-effort r
 }
 
 /// Highlight source once; the feature-enabled host never tokenizes or maps spans itself.
-#[cfg(feature = "syntax")]
+#[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
 fn prepare_syntax(
     document: &DiffDocument,
     fixture: &str,
@@ -261,10 +261,12 @@ fn run(
     color_theme: DiffTheme,
     document: DiffDocument,
     sticky_headers: bool,
-    #[cfg(feature = "syntax")] syntax: Option<ratatui_diff::SyntaxStyles>,
+    #[cfg(any(feature = "syntax", feature = "syntax-fancy"))] syntax: Option<
+        ratatui_diff::SyntaxStyles,
+    >,
 ) -> Result<(), Box<dyn Error>> {
     let mut state = DiffState::new();
-    #[cfg(feature = "syntax")]
+    #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
     let mut syntax_enabled = syntax.is_some();
     let mut mode = ViewMode::Unified;
     let mut wrap = false;
@@ -321,7 +323,7 @@ fn run(
                     }
                 );
             }
-            #[cfg(feature = "syntax")]
+            #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
             if syntax.is_some() && area.width >= 70 {
                 title.push_str(if syntax_enabled && theme != DiffTheme::monochrome() { " · syntax on (h)" } else { " · syntax off (h)" });
             }
@@ -338,7 +340,7 @@ fn run(
                 .word_highlights(words)
                 .inline_changes(inline)
                 .theme(theme);
-            #[cfg(feature = "syntax")]
+            #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
             let widget = if syntax_enabled && theme != DiffTheme::monochrome() {
                 syntax.as_ref().map_or(widget, |styles| widget.syntax_styles(styles).expect("prepared for this document"))
             } else { widget };
@@ -570,7 +572,7 @@ fn run(
                 KeyCode::Char('n') => numbers = !numbers,
                 KeyCode::Char('i') => words = !words,
                 KeyCode::Char('l') => inline = !inline,
-                #[cfg(feature = "syntax")]
+                #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
                 KeyCode::Char('h') => syntax_enabled = !syntax_enabled,
                 KeyCode::Char('d') => {
                     show_stats = !show_stats;

@@ -1,5 +1,5 @@
 //! Caller-facing bundled syntax preparation and rendering contracts.
-#![cfg(feature = "syntax")]
+#![cfg(any(feature = "syntax", feature = "syntax-fancy"))]
 
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;

@@ -69,9 +69,18 @@ Defaults allow 64 MiB of input, 64 KiB per line including its newline, and one m
 retained spans. `SyntaxLimits` allows hosts to set stricter bounds. These limits constrain
 allocation and input volume; pathological grammar matching can still take time.
 
-The optional dependency graph uses Syntect 5 and two-face 0.5 with the Oniguruma backend, matching
-Codex's TUI manifests. Native Oniguruma compilation requires a C toolchain. External grammar, plist,
-YAML, and dump loading are not exposed by this adapter. Default builds omit these dependencies.
+The optional dependency graph uses Syntect 5 and two-face 0.5. The feature chooses the regex engine:
+
+| Feature        | Engine                       | C toolchain | Preparation             |
+| -------------- | ---------------------------- | ----------- | ----------------------- |
+| `syntax`       | Oniguruma, as in Codex's TUI | Required    | Faster                  |
+| `syntax-fancy` | fancy-regex, in Rust         | Not needed  | About 3–10 times slower |
+
+`syntax-fancy` leaves out the grammars that fancy-regex can't run: ARM Assembly, Hosts File,
+JavaScript (Babel), PowerShell, Regular Expressions (Elixir), Salt State (SLS), and VimHelp. Cargo
+combines features, so if any crate in a build enables `syntax`, all of them use Oniguruma. External
+grammar, plist, YAML, and dump loading are not exposed by this adapter. Default builds omit these
+dependencies.
 
 Bundled assets include upstream license and attribution obligations. Distributors must retain
 [the bundled notices](../LICENSE-syntax-assets.txt), also available through

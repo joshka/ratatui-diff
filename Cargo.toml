@@ -14,7 +14,10 @@ include = ["src/**", "README.md", "CHANGELOG.md", "LICENSE-*", "examples/**/*.rs
 
 [features]
 default = []
-syntax = ["dep:syntect", "dep:two-face"]
+# Syntax colors with the Oniguruma regex engine, which needs a C compiler to build.
+syntax = ["dep:syntect", "dep:two-face", "syntect/regex-onig", "two-face/syntect-onig"]
+# Syntax colors with a slower regex engine in Rust. `syntax` wins when both are enabled.
+syntax-fancy = ["dep:syntect", "dep:two-face", "syntect/regex-fancy", "two-face/syntect-fancy"]
 
 [dependencies]
 ratatui-core = "0.1"
@@ -22,8 +25,8 @@ similar = { version = "3.3", default-features = false, features = ["std", "text"
 diffy = { version = "0.5", default-features = false }
 unicode-segmentation = "1"
 unicode-width = "0.2"
-syntect = { version = "5", optional = true, default-features = false, features = ["parsing", "regex-onig"] }
-two-face = { version = "0.5", optional = true, default-features = false, features = ["syntect-onig"] }
+syntect = { version = "5", optional = true, default-features = false, features = ["parsing"] }
+two-face = { version = "0.5", optional = true, default-features = false }
 
 [dev-dependencies]
 ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }

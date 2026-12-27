@@ -12,7 +12,12 @@ library tokenizes the source and maps colors onto the diff's original bytes.
 cargo add ratatui-diff --features syntax
 ```
 
-Default builds don't include these dependencies. Native Oniguruma compilation needs a C toolchain.
+Default builds don't include these dependencies.
+
+The `syntax` feature needs a C compiler, because it builds the Oniguruma regex engine. To build
+without one, use `syntax-fancy` instead. It has the same API and uses a regex engine written in
+Rust. It takes about 3 to 10 times longer to prepare colors, and leaves out a few languages, such as
+PowerShell.
 
 ## Before and after
 
