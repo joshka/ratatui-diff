@@ -15,7 +15,8 @@ large inputs belong on a worker or behind a loading state.
   indexes. Later frames reuse them.
 - **Cheap per-frame changes:** theme, word highlights, sticky headers, scrolling, and attaching new
   syntax styles reuse layout.
-- **Changes that relayout:** width, wrapping, mode, and folding.
+- **Changes that relayout:** width, wrapping, mode, inline changes, and folding. Inline changes also
+  repeat the word comparison for each replaced line.
 - **Search updates scan the retained source** once per query change; rendering reuses the matches.
 
 ## Measurements

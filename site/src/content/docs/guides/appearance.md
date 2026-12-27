@@ -13,6 +13,7 @@ alone, without any application chrome.
 | Option          | Default    | Method                    |
 | --------------- | ---------- | ------------------------- |
 | Layout          | Unified    | `.mode(ViewMode::Split)`  |
+| Inline changes  | Off        | `.inline_changes(true)`   |
 | Wrapping        | Off        | `.wrap(true)`             |
 | Whitespace      | Hidden     | `.whitespace(true)`       |
 | Tab width       | 4 cells    | `.tab_width(8)`           |
@@ -51,6 +52,37 @@ let diff = Diff::new(&document)
 
 The widget never switches modes on its own. If your host wants a breakpoint, pick the mode from the
 area width before rendering.
+
+## Inline changes
+
+Unified view can show a changed line once, with the removed words beside their replacements. This is
+the style of jj's default `:color-words` diffs:
+
+```rust
+let diff = Diff::new(&document)
+    .theme(DiffTheme::aardvark_ink())
+    .inline_changes(true);
+```
+
+![Inline changes combine each edited setting into one row holding the removed and added values.](/ratatui-diff/assets/inline.png)
+
+A combined line has both line numbers and a `~` marker. Lines are combined when they share some text
+and switch between removed and added words at most three times, as in jj. Heavier edits keep
+separate `-` and `+` lines. Unlike jj, a line split into two is not combined. Split view ignores
+this option.
+
+Search, selection, and copied text still treat the old and new lines as separate source. For
+example, a selection that starts on the old side skips the added words.
+
+To follow a jj user's settings, pass `--git` to jj and turn this on when `ui.diff-formatter` is
+unset or `:color-words`:
+
+```rust
+// Use the output of `jj diff --git` here.
+let patch = "--- a/job.rs\n+++ b/job.rs\n@@ -1 +1 @@\n-id: u32,\n+id: u64,\n";
+let document = DiffDocument::parse(patch)?;
+let diff = Diff::new(&document).inline_changes(true);
+```
 
 ## Word highlights and line numbers
 

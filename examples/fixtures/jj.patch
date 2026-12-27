@@ -1,0 +1,28 @@
+diff --git a/src/queue.rs b/src/queue.rs
+index 1de8d95687..a8ed123877 100644
+--- a/src/queue.rs
++++ b/src/queue.rs
+@@ -1,17 +1,17 @@ pub struct Job {
+ use std::collections::VecDeque;
+ 
+ pub struct Job {
+-    pub id: u32,
++    pub id: u64,
+ }
+ 
+-pub fn next(queue: &mut VecDeque<Job>) -> Option<Job> {
+-    let job = queue.pop_front();
+-    println!("next job");
+-    job
++pub fn next(queue: &mut VecDeque<Job>, limit: usize) -> Option<Job> {
++    let job = queue.pop_front()?;
++    tracing::debug!(%job.id, "next job");
++    Some(job)
+ }
+ 
+ pub fn drain(queue: &mut VecDeque<Job>) {
+-    while let Some(job) = next(queue) {
++    for job in queue.drain(..) {
+         run(job);
+     }
+ }

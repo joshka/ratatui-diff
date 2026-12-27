@@ -102,6 +102,14 @@ flag: the first row shows numbers, later rows show a dim `↪`, and exhausted sp
 numbers nor markers. Unified context uses one continuation cue in the new number column. Source
 mapping continues to use the logical row's original numbers.
 
+`Diff::inline_changes` replaces a paired deletion and insertion with one logical row that carries
+both line numbers. Each glyph records whether it is shared or belongs to one side. Shared glyphs
+store new bytes, and the row keeps the start of each shared run on both sides to map them back to
+old bytes. Hit testing, search, selection, and reveal all ask for a glyph's bytes on a particular
+side. Pieces that would cut a grapheme keep the pair on separate rows, because selection accepts
+only grapheme boundaries. Word comparison runs again during logical layout, under the same size
+limits, because stored highlights omit indentation and join words across spaces.
+
 Synthetic cues recede toward their composed background: whitespace uses a quarter of the RGB channel
 difference and continuation arrows use half of the number color's difference. Palette-owned colors
 fall back to `DIM`, avoiding assumptions about terminal RGB values. Literal source dots and arrows

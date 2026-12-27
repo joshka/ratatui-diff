@@ -37,8 +37,9 @@ fn describe(state: &DiffState, x: u16, y: u16) -> String {
 
 Source hits return the complete grapheme's byte range. Tabs, wide characters, and control notation
 map every one of their cells to the same source. Unified context lines report both old and new
-ranges; split panes report only their own side. Headers, gutters, the pane separator, padding, and
-final-newline cues have their own results with no source bytes.
+ranges; split panes report only their own side. With `Diff::inline_changes`, removed words report
+only the old range and added words only the new one. Headers, gutters, the pane separator, padding,
+and final-newline cues have their own results with no source bytes.
 
 The viewer shows the hit under the pointer in its status row (press `p` to probe a fixed cell):
 

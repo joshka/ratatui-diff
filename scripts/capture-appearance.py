@@ -21,7 +21,7 @@ for template, columns, prefix in [
     ("aardvark-ink-narrow.tape", 49, "narrow-"),
 ]:
     source = (root / "examples" / template).read_text()
-    for variant in ["unified", "split", "lines-only", "no-numbers", "whitespace", "wrapped", "mono"]:
+    for variant in ["unified", "inline", "split", "lines-only", "no-numbers", "whitespace", "wrapped", "mono"]:
         rows = int(subprocess.check_output(
             [str(viewer), "--measure", variant, str(columns)], cwd=root, text=True,
         ))

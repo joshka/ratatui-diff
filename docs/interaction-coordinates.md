@@ -14,7 +14,9 @@ Source hits return the complete grapheme byte range. Every expanded tab cell map
 wide grapheme cells and every cell of a control escape map to their complete source range. Combining
 characters remain with their grapheme; standalone combining clusters include their synthetic base
 only in display space. Partially clipped or oversized glyphs are blank padding, without source.
-Unified context hits contain both old and new ranges. Split hits contain only their pane's side.
+Unified context hits contain both old and new ranges. Split hits contain only their pane's side. On
+a line combined by `Diff::inline_changes`, shared text has both ranges, which can start at different
+bytes; removed text has only the old range and added text only the new one.
 
 Headers, gutters, pane separators, padding, and final-newline notation are distinct hit results.
 Gutters and final-newline cues carry available line identities but no source bytes. Empty lines have

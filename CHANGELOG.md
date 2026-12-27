@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Diff::inline_changes` shows an edited line once in unified view, with removed words beside their
+  replacements, in the style of jj's `:color-words` diffs. Off by default.
+
 ## [0.2.0](https://github.com/joshka/ratatui-diff/compare/v0.1.0...v0.2.0) - 2026-12-26
 
 ### Changed

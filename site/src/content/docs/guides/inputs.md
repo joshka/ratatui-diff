@@ -57,11 +57,15 @@ available.
 | Mercurial, Subversion, `diff -u`              | Their unified output                                     |
 | Context (`diff -c`), normal, or combined diff | Rejected                                                 |
 
-Commit and mail headers before the first Git section are skipped. jj's default color-words output is
-a display format rather than a patch, so pass `--git`. Git's `a/` and `b/` prefixes are removed, so
-`DiffFile` paths name repository files; a plain unified diff keeps its paths as written unless both
-sides carry those prefixes for the same file. A hunk with more lines than its header counts is
-rejected rather than truncated.
+Commit and mail headers before the first Git section are skipped. Git's `a/` and `b/` prefixes are
+removed, so `DiffFile` paths name repository files; a plain unified diff keeps its paths as written
+unless both sides carry those prefixes for the same file. A hunk with more lines than its header
+counts is rejected rather than truncated.
+
+jj's default `:color-words` output is for display, not a patch: a changed line can read `u32u64`,
+where only the color says which part was removed. Pass `--git` to get the source, then use
+[inline changes](../appearance/#inline-changes) to draw it the way jj does. Output from an external
+diff tool can't be parsed either, unless that tool prints a unified diff.
 
 A patch only contains the lines it was generated with. The widget counts omitted lines rather than
 inventing them, and selection and search never cross those gaps. If your host can read the full

@@ -13,6 +13,9 @@ current checkout; a configured release workflow does not establish that this rev
 - Choose unified/split mode, wrapping, gutters, whitespace, tabs, themes, and word emphasis. Bounded
   similarity anchors align replacement lines in source order, with positional fallback for
   dissimilar or oversized runs. See [split alignment](split-alignment.md).
+- Show changed lines once with `Diff::inline_changes(true)`, in the style of jj's `:color-words`.
+  Input is still a patch, such as `jj diff --git`; color-words text and external tool output are not
+  parsed.
 - Search literal retained source, hit-test cells, select with source boundaries, and extract exact
   text. Search and extraction include folded retained text; omitted patch context cannot be
   reconstructed. Hosts implement input and clipboard integration. See
@@ -51,4 +54,4 @@ record its evidence and compatibility impact.
 | Combined, three-way, conflict views and editing      | Changes the two-sided model                              | A merge-review workflow establishes requirements                                   |
 | Non-UTF-8 sources                                    | Requires byte-oriented rendering contracts               | A consumer needs faithful arbitrary-byte display                                   |
 | Streaming and million-line inputs                    | Changes ownership, indexes, and incremental state        | Large in-memory measurements establish a limit                                     |
-| Standalone pager, Git/jj integration, external tools | Product and I/O scope belongs outside the widget         | A separate application or adapter is requested                                     |
+| Standalone pager, running Git/jj, external tools     | Product and I/O scope belongs outside the widget         | A separate application or adapter is requested                                     |
