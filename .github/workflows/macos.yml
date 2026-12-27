@@ -13,6 +13,8 @@ concurrency:
 jobs:
   tests:
     name: macOS tests (optional)
+    # Renovate merges only when every job has passed, so a job with no runner would block it.
+    if: github.event.pull_request.user.login != 'renovate[bot]'
     runs-on: macos-latest
     timeout-minutes: 20
     steps:

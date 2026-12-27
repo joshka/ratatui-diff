@@ -30,7 +30,8 @@ it.
 macOS tests run in their own workflow, `.github/workflows/macos.yml`, because GitHub often has no
 macOS runner to give. Neither merges nor releases wait for them. Treat a macOS job that ran and
 failed as a real failure. If a change could behave differently on macOS, run `just test` on a Mac
-before merging.
+before merging. Renovate's pull requests skip them, because Renovate merges only when every job has
+passed.
 
 The `lockfile` job runs `gh actions-lock --verify`. It fails when the lockfile doesn't match the
 workflows, or when a locked commit no longer checks out upstream.
