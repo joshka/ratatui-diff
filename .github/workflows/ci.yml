@@ -51,6 +51,7 @@ jobs:
       - run: cargo "+$TOOLCHAIN" test --all-targets --all-features --locked
       - run: cargo "+$TOOLCHAIN" test --doc --all-features --locked
       - run: cargo "+$TOOLCHAIN" test --no-default-features --lib --tests --locked
+      - run: cargo "+$TOOLCHAIN" test --features syntax-fancy --lib --tests --locked
       - run: cargo "+$TOOLCHAIN" check --no-default-features --all-targets --locked
   clippy:
     name: clippy (${{ matrix.toolchain }})

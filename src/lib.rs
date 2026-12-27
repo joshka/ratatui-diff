@@ -92,8 +92,11 @@
 //! omitted lines; explicit `SyntaxSource::Retained` is best-effort when only patch text is
 //! available.
 //!
+//! `syntax` needs a C compiler to build. `syntax-fancy` has the same API without one, but is slower
+//! and knows a few languages less, such as PowerShell.
+//!
 //! ```
-//! # #[cfg(feature = "syntax")]
+//! # #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
 //! # {
 //! use ratatui_diff::{
 //!     Diff, DiffDocument, DiffTheme, FileSyntax, SyntaxHighlighter, SyntaxSource,
@@ -255,14 +258,14 @@ mod model;
 mod parse;
 mod search;
 mod selection;
-#[cfg(feature = "syntax")]
+#[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
 mod syntax;
 mod theme;
 mod widget;
 
 pub use model::{DiffDocument, DiffError, DiffFile, DiffLine, Hunk, LineKind, Side};
 pub use selection::{SelectionMotion, SourceBoundary, SourceSelection};
-#[cfg(feature = "syntax")]
+#[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
 pub use syntax::{
     ContrastSurface, FileSyntax, SyntaxError, SyntaxHighlighter, SyntaxLimit, SyntaxLimits,
     SyntaxSource, SyntaxStyles,

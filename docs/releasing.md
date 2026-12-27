@@ -23,7 +23,8 @@ fixtures, not absolute shared-runner release gates; see [performance](performanc
 
 Syntax is optional but distributable assets add obligations: retain `LICENSE-syntax-assets.txt`,
 check default-disabled and enabled packages, and review the documented native Oniguruma build
-requirement and narrow dependency-audit exception. See [syntax styling](syntax-styling.md).
+requirement for `syntax` and narrow dependency-audit exception. See
+[syntax styling](syntax-styling.md).
 
 ## Hosted readiness audit
 

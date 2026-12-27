@@ -134,18 +134,18 @@ fn benches(c: &mut Criterion) {
 #[path = "support/scenarios.rs"]
 mod scenarios;
 
-#[cfg(feature = "syntax")]
+#[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
 #[path = "support/syntax.rs"]
 mod syntax;
-#[cfg(feature = "syntax")]
+#[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
 criterion_group!(viewer, benches, scenarios::benches, syntax::benches);
-#[cfg(not(feature = "syntax"))]
+#[cfg(not(any(feature = "syntax", feature = "syntax-fancy")))]
 criterion_group!(viewer, benches, scenarios::benches);
 #[path = "support/memory.rs"]
 mod memory;
 
 fn main() {
-    #[cfg(feature = "syntax")]
+    #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
     if std::env::var_os("RATATUI_DIFF_SYNTAX_PROBE").is_some() {
         syntax::probe();
         return;

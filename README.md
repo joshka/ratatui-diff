@@ -95,6 +95,9 @@ outside drawing, then borrow the result. Complete source establishes lexical sta
 omitted lines; explicit `SyntaxSource::Retained` is best-effort when only patch text is
 available.
 
+`syntax` needs a C compiler to build. `syntax-fancy` has the same API without one, but is slower
+and knows a few languages less, such as PowerShell.
+
 ```rust
 use ratatui_diff::{
     Diff, DiffDocument, DiffTheme, FileSyntax, SyntaxHighlighter, SyntaxSource,

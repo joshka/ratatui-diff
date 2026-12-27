@@ -1252,7 +1252,7 @@ impl DiffState {
 /// rendering and navigation examples.
 #[derive(Debug, Clone, Copy)]
 pub struct Diff<'a> {
-    #[cfg(feature = "syntax")]
+    #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
     syntax: Option<&'a crate::SyntaxStyles>,
     selection_style: Style,
     document: &'a DiffDocument,
@@ -1278,7 +1278,7 @@ impl<'a> Diff<'a> {
     pub fn new(document: &'a DiffDocument) -> Self {
         Self {
             document,
-            #[cfg(feature = "syntax")]
+            #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
             syntax: None,
             selection_style: Style::default().add_modifier(Modifier::REVERSED),
             mode: ViewMode::Unified,
@@ -1308,7 +1308,7 @@ impl<'a> Diff<'a> {
     /// Returns [`crate::SyntaxError::DocumentMismatch`] for results prepared against another
     /// document. Attachment fails rather than ignoring the styles so a stale result is noticed
     /// when it is attached, not as missing colors later.
-    #[cfg(feature = "syntax")]
+    #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
     pub fn syntax_styles(
         mut self,
         styles: &'a crate::SyntaxStyles,
@@ -2635,7 +2635,7 @@ impl Diff<'_> {
             &[]
         };
         let searches = [(source_side, primary), (Side::Old, secondary)];
-        #[cfg(feature = "syntax")]
+        #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
         let syntax = source_line.map_or(&[][..], |line| {
             self.syntax.map_or(&[][..], |styles| {
                 styles.line(SourcePosition {
@@ -2645,7 +2645,7 @@ impl Diff<'_> {
                 })
             })
         });
-        #[cfg(feature = "syntax")]
+        #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
         let mut syntax_index = content.glyphs[first..]
             .iter()
             .find(|glyph| glyph.side.is_none())
@@ -2667,9 +2667,9 @@ impl Diff<'_> {
                 Some(Side::New) => self.theme.context.patch(self.theme.insert),
                 None => style,
             };
-            #[cfg(feature = "syntax")]
+            #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
             let syntax_bytes = glyph.bytes.as_ref().filter(|_| glyph.side.is_none());
-            #[cfg(feature = "syntax")]
+            #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
             let style = syntax_bytes.map_or(style, |bytes| {
                 while syntax
                     .get(syntax_index)
