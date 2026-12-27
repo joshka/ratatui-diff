@@ -62,10 +62,10 @@ removed, so `DiffFile` paths name repository files; a plain unified diff keeps i
 unless both sides carry those prefixes for the same file. A hunk with more lines than its header
 counts is rejected rather than truncated.
 
-jj's default `:color-words` output is for display, not a patch: a changed line can read `u32u64`,
-where only the color says which part was removed. Pass `--git` to get the source, then use
-[inline changes](../appearance/#inline-changes) to draw it the way jj does. Output from an external
-diff tool can't be parsed either, unless that tool prints a unified diff.
+`ratatui-diff` doesn't parse jj's default `:color-words` output. It is meant for display: a changed
+line can read `u32u64`, where only the color says which part was removed. Pass `--git` to get a
+patch, then use [inline changes](../appearance/#inline-changes) to draw it in a similar style.
+Output from an external diff tool is parsed only if that tool prints a unified diff.
 
 A patch only contains the lines it was generated with. The widget counts omitted lines rather than
 inventing them, and selection and search never cross those gaps. If your host can read the full
