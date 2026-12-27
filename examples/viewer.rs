@@ -29,7 +29,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     if arguments.as_slice() == ["--help"] {
         println!(
-            "usage: viewer [--fixture NAME] [--aardvark-ink | --capture VARIANT | --measure VARIANT COLUMNS]\n\nUse --sticky-headers to keep the current file header visible.\n\nFixtures: showcase (default), context, files, alignment, unicode, unicode-text, whitespace, multi-file, patch, syntax\nCapture variants: unified, split, wrapped, whitespace, lines-only, no-numbers, mono"
+            "usage: viewer [--fixture NAME] [--aardvark-ink | --capture VARIANT | --measure VARIANT COLUMNS]\n\nUse --sticky-headers to keep the current file header visible.\n\nFixtures: showcase (default), context, files, alignment, unicode, unicode-text, whitespace, multi-file, patch, jj, syntax\nCapture variants: unified, inline, split, wrapped, whitespace, lines-only, no-numbers, mono"
         );
         #[cfg(feature = "syntax")]
         println!("Syntax: --syntax THEME [--syntax-contrast], --syntax-licenses; h toggles prepared syntax.
@@ -194,6 +194,9 @@ fn capture_widget<'a>(
             .wrap(true),
         "context-wrapped" => split.context_lines(Some(3)).wrap(true),
         "unified" => widget,
+        "inline" => widget.inline_changes(true),
+        "inline-mono" => widget.inline_changes(true).theme(DiffTheme::monochrome()),
+        "inline-palette" => widget.inline_changes(true).theme(DiffTheme::dark()),
         "split" => split,
         "lines-only" => split.word_highlights(false),
         "no-numbers" => split.line_numbers(false),
@@ -268,6 +271,7 @@ fn run(
     let mut whitespace = false;
     let mut numbers = true;
     let mut words = true;
+    let mut inline = false;
     let mut show_stats = false;
     let mut theme = color_theme;
     let mut pointer = None;
@@ -332,6 +336,7 @@ fn run(
                 .whitespace(whitespace)
                 .line_numbers(numbers)
                 .word_highlights(words)
+                .inline_changes(inline)
                 .theme(theme);
             #[cfg(feature = "syntax")]
             let widget = if syntax_enabled && theme != DiffTheme::monochrome() {
@@ -423,7 +428,7 @@ fn run(
                 }
                 continue;
             }
-            if matches!(key.code, KeyCode::Char('s' | 'w' | 't' | 'n')) {
+            if matches!(key.code, KeyCode::Char('s' | 'w' | 't' | 'n' | 'l')) {
                 state.reveal_selection();
             }
             match key.code {
@@ -564,6 +569,7 @@ fn run(
                 KeyCode::Char('t') => whitespace = !whitespace,
                 KeyCode::Char('n') => numbers = !numbers,
                 KeyCode::Char('i') => words = !words,
+                KeyCode::Char('l') => inline = !inline,
                 #[cfg(feature = "syntax")]
                 KeyCode::Char('h') => syntax_enabled = !syntax_enabled,
                 KeyCode::Char('d') => {

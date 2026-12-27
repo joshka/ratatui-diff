@@ -1,10 +1,10 @@
 //! Comparison stays outside frame rendering.
 use std::ops::Range;
 
-use similar::{ChangeTag, TextDiff};
-use unicode_segmentation::UnicodeSegmentation;
+use similar::{ChangeTag, DiffTag, TextDiff};
+use unicode_segmentation::{GraphemeCursor, UnicodeSegmentation};
 
-use crate::{DiffDocument, DiffFile, DiffLine, Hunk, LineKind};
+use crate::{DiffDocument, DiffFile, DiffLine, Hunk, LineKind, Side};
 
 impl DiffDocument {
     /// Compare two UTF-8 texts with three context lines and generic source labels.
@@ -116,6 +116,9 @@ impl DiffDocument {
         }
     }
 }
+/// Longest run of changed lines that gets word comparison.
+pub(crate) const MAX_REFINED_LINES: usize = 256;
+
 #[derive(Clone, Copy)]
 enum AlignmentStep {
     Pair,
@@ -149,7 +152,7 @@ pub(crate) fn replacement_pairs(lines: &[DiffLine]) -> Vec<(Option<usize>, Optio
         .len()
         .saturating_mul(inserts.len())
         .saturating_mul(bytes);
-    if lines.len() > 256 || bytes > 32768 || work > 1_048_576 {
+    if lines.len() > MAX_REFINED_LINES || bytes > 32768 || work > 1_048_576 {
         return source_order();
     }
     let grams: Vec<_> = lines.iter().map(|line| bigrams(&line.text)).collect();
@@ -260,7 +263,7 @@ pub(crate) fn refine(lines: &mut [DiffLine]) {
             .iter()
             .position(|l| l.kind == LineKind::Context)
             .map_or(lines.len(), |n| start + n);
-        if end - start <= 256 {
+        if end - start <= MAX_REFINED_LINES {
             for (a, b) in replacement_pairs(&lines[start..end]) {
                 let (Some(a), Some(b)) = (a, b) else {
                     continue;
@@ -289,6 +292,56 @@ const MIN_HIGHLIGHT_SIMILARITY: u16 = 400;
 
 type Highlights = Vec<Range<usize>>;
 
+/// The changed and shared words of one replacement pair, as byte ranges in each line.
+struct WordDiff {
+    /// `(old, new, equal)` in order; unequal steps may be empty on one side.
+    steps: Vec<(Range<usize>, Range<usize>, bool)>,
+}
+
+impl WordDiff {
+    /// Compare two lines, or `None` when the pair exceeds the refinement limits.
+    fn new(old: &str, new: &str) -> Option<Self> {
+        if old.len() + new.len() > 8192 {
+            return None;
+        }
+        let (old_words, new_words) = (words(old), words(new));
+        if old_words.len() + new_words.len() > 2048 {
+            return None;
+        }
+        let diff = TextDiff::from_slices(&old_words, &new_words);
+        let (mut x, mut y) = (0, 0);
+        let mut steps = Vec::new();
+        for op in diff.ops() {
+            let old_len: usize = old_words[op.old_range()].iter().map(|w| w.len()).sum();
+            let new_len: usize = new_words[op.new_range()].iter().map(|w| w.len()).sum();
+            let equal = op.tag() == DiffTag::Equal;
+            steps.push((x..x + old_len, y..y + new_len, equal));
+            x += old_len;
+            y += new_len;
+        }
+        Some(Self { steps })
+    }
+
+    fn highlights(&self, old: &str, new: &str) -> (Highlights, Highlights) {
+        let (mut left, mut right) = (Vec::new(), Vec::new());
+        for (a, b, _) in self.steps.iter().filter(|(_, _, equal)| !equal) {
+            if !a.is_empty() {
+                push_highlight(&mut left, a.clone(), old);
+            }
+            if !b.is_empty() {
+                push_highlight(&mut right, b.clone(), new);
+            }
+        }
+        // Reindentation is already visible from the text's position. Highlight it only when
+        // nothing else changed, so an indentation-only edit still shows what is different.
+        if old.trim_start() != new.trim_start() {
+            exclude_indentation(&mut left, old);
+            exclude_indentation(&mut right, new);
+        }
+        (left, right)
+    }
+}
+
 /// Find changed words in one replacement pair, or `None` when whole-line styling reads better.
 fn word_changes(old: &str, new: &str) -> Option<(Highlights, Highlights)> {
     if old.len() + new.len() > 8192
@@ -296,37 +349,94 @@ fn word_changes(old: &str, new: &str) -> Option<(Highlights, Highlights)> {
     {
         return None;
     }
-    let (old_words, new_words) = (words(old), words(new));
-    if old_words.len() + new_words.len() > 2048 {
+    Some(WordDiff::new(old, new)?.highlights(old, new))
+}
+
+/// A run of text in a line that shows a deletion and its insertion together.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum InlinePiece {
+    /// Text present on both sides, as old and new byte ranges of equal length.
+    Shared(Range<usize>, Range<usize>),
+
+    /// Text present only on one side, as a byte range in that side's line.
+    Changed(Side, Range<usize>),
+}
+
+/// Pairs that switch between removed and added text more often than this stay on separate lines.
+///
+/// Matches jj's default `diff.color-words.max-inline-alternation`.
+const MAX_INLINE_ALTERNATION: usize = 3;
+
+/// Combine a deletion and its insertion into one line, or `None` when separate lines read better.
+///
+/// The pair must share some text other than whitespace. Caller-supplied highlights and
+/// final-newline differences also keep separate lines, because one line could not show them.
+pub(crate) fn inline_pieces(old: &DiffLine, new: &DiffLine) -> Option<Vec<InlinePiece>> {
+    if old.terminated != new.terminated {
         return None;
     }
-    let diff = TextDiff::from_slices(&old_words, &new_words);
-    let (mut x, mut y) = (0, 0);
-    let (mut left, mut right) = (Vec::new(), Vec::new());
-    for change in diff.iter_all_changes() {
-        let len = change.value().len();
-        match change.tag() {
-            ChangeTag::Equal => {
-                x += len;
-                y += len;
+    let words = WordDiff::new(&old.text, &new.text)?;
+    let (left, right) = words.highlights(&old.text, &new.text);
+    let automatic = |line: &DiffLine, ranges: &Highlights| {
+        line.highlights
+            .as_ref()
+            .is_none_or(|supplied| supplied == ranges)
+    };
+    if !automatic(old, &left) || !automatic(new, &right) {
+        return None;
+    }
+
+    let mut pieces = Vec::new();
+    let mut shares_text = false;
+    let mut alternation = 0;
+    let mut previous = None;
+    for (mut a, mut b, equal) in words.steps {
+        if equal {
+            shares_text |= !old.text[a.clone()].trim().is_empty();
+            pieces.push(InlinePiece::Shared(a, b));
+            continue;
+        }
+        // Whitespace runs are single words. Keep the part both sides start with, so a deeper
+        // indentation shows only the added columns.
+        let common: usize = old.text[a.clone()]
+            .chars()
+            .zip(new.text[b.clone()].chars())
+            .take_while(|(x, y)| x == y && x.is_whitespace())
+            .map(|(x, _)| x.len_utf8())
+            .sum();
+        if common != 0 {
+            pieces.push(InlinePiece::Shared(
+                a.start..a.start + common,
+                b.start..b.start + common,
+            ));
+            a.start += common;
+            b.start += common;
+        }
+        for (side, range) in [(Side::Old, a), (Side::New, b)] {
+            if range.is_empty() {
+                continue;
             }
-            ChangeTag::Delete => {
-                push_highlight(&mut left, x..x + len, old);
-                x += len;
-            }
-            ChangeTag::Insert => {
-                push_highlight(&mut right, y..y + len, new);
-                y += len;
-            }
+            alternation += usize::from(previous != Some(side));
+            previous = Some(side);
+            pieces.push(InlinePiece::Changed(side, range));
         }
     }
-    // Reindentation is already visible from the text's position. Highlight it only when nothing
-    // else changed, so an indentation-only edit still shows what is different.
-    if old.trim_start() != new.trim_start() {
-        exclude_indentation(&mut left, old);
-        exclude_indentation(&mut right, new);
+    if !shares_text || !(1..=MAX_INLINE_ALTERNATION).contains(&alternation) {
+        return None;
     }
-    Some((left, right))
+    // Words can end inside a grapheme when a combining mark follows punctuation. Source ranges
+    // must stay on grapheme boundaries for selection.
+    let whole = |text: &str, byte: usize| {
+        GraphemeCursor::new(byte, text.len(), true)
+            .is_boundary(text, 0)
+            .unwrap_or(false)
+    };
+    let whole = pieces.iter().all(|piece| match piece {
+        InlinePiece::Shared(a, b) => whole(&old.text, a.start) && whole(&new.text, b.start),
+        InlinePiece::Changed(Side::Old, a) => whole(&old.text, a.start),
+        InlinePiece::Changed(Side::New, b) => whole(&new.text, b.start),
+    });
+    whole.then_some(pieces)
 }
 
 /// Split source into words, whitespace runs, and single punctuation marks.

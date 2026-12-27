@@ -13,6 +13,7 @@ use ratatui_core::widgets::StatefulWidget;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
+use crate::compare::InlinePiece;
 use crate::search::Search;
 use crate::{DiffDocument, DiffLine, DiffTheme, LineKind, Side};
 
@@ -239,6 +240,9 @@ pub enum HitTest {
         fold: ContextFold,
     },
     /// Source text, with both sides available for unified context.
+    ///
+    /// On a line combined by [`Diff::inline_changes`], shared text has both sides, whose byte
+    /// ranges can differ. Removed text has only `old` and added text only `new`.
     Source {
         /// Original source range, when available.
         old: Option<SourceRange>,
@@ -279,7 +283,8 @@ pub enum HitTest {
 #[derive(Debug)]
 struct Glyph {
     text: Range<usize>,
-    // Synthetic final-newline notation has no source byte range.
+    // Synthetic final-newline notation has no source byte range. In an inline change, shared text
+    // uses the new side's bytes; `Content::bytes` maps either side.
     bytes: Option<Range<usize>>,
 
     /// Cell offset from the start of the unwrapped content, excluding the gutter.
@@ -290,6 +295,9 @@ struct Glyph {
 
     /// A generated space or tab marker, rather than a literal source dot or arrow.
     whitespace_marker: bool,
+
+    /// The only side containing this text, within an inline change. `None` everywhere else.
+    side: Option<Side>,
 }
 
 /// One source line or synthetic header, with width-independent display geometry.
@@ -306,6 +314,28 @@ struct Content {
     old: Option<usize>,
     new: Option<usize>,
     width: usize,
+
+    /// Present when a deletion and its insertion share this line. Holds the `(new, old)` byte
+    /// starts of each shared run, in order.
+    inline: Option<Box<[(usize, usize)]>>,
+}
+
+impl Content {
+    /// A glyph's source bytes on one side, or `None` when that side doesn't contain it.
+    fn bytes(&self, glyph: &Glyph, side: Side) -> Option<Range<usize>> {
+        let bytes = glyph.bytes.clone()?;
+        if glyph.side.is_some_and(|only| only != side) {
+            return None;
+        }
+        match &self.inline {
+            Some(shared) if side == Side::Old && glyph.side.is_none() => {
+                let run = shared.partition_point(|&(new, _)| new <= bytes.start) - 1;
+                let (new, old) = shared[run];
+                Some(bytes.start - new + old..bytes.end - new + old)
+            }
+            _ => Some(bytes),
+        }
+    }
 }
 
 /// A logical row before wrapping: one unified line, a split pair, or a full-width header.
@@ -354,6 +384,7 @@ struct LayoutKey {
     whitespace: bool,
     tab: usize,
     context: Option<usize>,
+    inline: bool,
 }
 
 /// Viewport state and prepared layout cache.
@@ -805,15 +836,14 @@ impl DiffState {
         } else {
             &row.left
         };
+        // Inline changes interleave sides, so find the side's own glyphs in order.
+        let bytes = |g: &Glyph| content.bytes(g, position.side);
+        // End/LF boundaries reveal the final source glyph, never a synthetic newline cue.
         let glyph = content
             .glyphs
-            .partition_point(|g| g.bytes.as_ref().is_some_and(|bytes| bytes.end <= byte));
-        // End/LF boundaries reveal the final source glyph, never a synthetic newline cue.
-        let glyph = if content.glyphs.get(glyph).is_some_and(|g| g.bytes.is_some()) {
-            Some(glyph)
-        } else {
-            content.glyphs.iter().rposition(|g| g.bytes.is_some())
-        };
+            .iter()
+            .position(|g| bytes(g).is_some_and(|bytes| bytes.end > byte))
+            .or_else(|| content.glyphs.iter().rposition(|g| bytes(g).is_some()));
         let g = glyph.and_then(|n| content.glyphs.get(n));
         let wrapped = self.key.is_some_and(|k| k.wrap);
         // Search only this row's segments: in split view the shorter pane's continuation rows
@@ -1006,18 +1036,17 @@ impl DiffState {
         {
             return Some(HitTest::Padding);
         }
-        Some(match &glyph.bytes {
-            Some(bytes) => HitTest::Source {
-                old: old.map(|position| SourceRange {
-                    position,
-                    bytes: bytes.clone(),
-                }),
-                new: new.map(|position| SourceRange {
-                    position,
-                    bytes: bytes.clone(),
-                }),
-            },
-            None => HitTest::FinalNewline { old, new },
+        if glyph.bytes.is_none() {
+            return Some(HitTest::FinalNewline { old, new });
+        }
+        let source = |position: Option<SourcePosition>| {
+            let position = position?;
+            let bytes = content.bytes(glyph, position.side)?;
+            Some(SourceRange { position, bytes })
+        };
+        Some(HitTest::Source {
+            old: source(old),
+            new: source(new),
         })
     }
 
@@ -1211,7 +1240,8 @@ impl DiffState {
 ///
 /// # Configuration
 ///
-/// Use [`mode`](Self::mode) for unified/split layout, [`theme`](Self::theme) and
+/// Use [`mode`](Self::mode) for unified/split layout, [`inline_changes`](Self::inline_changes) to
+/// show a changed line once with its removed and added words, [`theme`](Self::theme) and
 /// [`selection_style`](Self::selection_style) for styles, [`line_numbers`](Self::line_numbers)
 /// and [`word_highlights`](Self::word_highlights) for emphasis, and [`wrap`](Self::wrap),
 /// [`whitespace`](Self::whitespace), and [`tab_width`](Self::tab_width) for text presentation.
@@ -1236,6 +1266,7 @@ pub struct Diff<'a> {
     context: Option<usize>,
     show_stats: bool,
     sticky_file_headers: bool,
+    inline: bool,
 }
 
 impl<'a> Diff<'a> {
@@ -1260,6 +1291,7 @@ impl<'a> Diff<'a> {
             context: None,
             show_stats: false,
             sticky_file_headers: false,
+            inline: false,
         }
     }
 
@@ -1376,6 +1408,46 @@ impl<'a> Diff<'a> {
         self
     }
 
+    /// Show a changed line once in unified view, with removed words beside their replacements.
+    ///
+    /// Off by default. This is the style of jj's `:color-words` diffs. It works on any document,
+    /// including one parsed from `jj diff --git`; the text that jj prints for `:color-words` is not
+    /// a patch and can't be parsed. Split view ignores this option.
+    ///
+    /// A combined line has both line numbers and a `~` marker. Unchanged words use
+    /// [`context`](DiffTheme::context); removed and added words use the same styles as they do on
+    /// separate lines. If the theme styles both the same, as [`DiffTheme::monochrome`] does,
+    /// removed words are also crossed out. Changed words keep their diff colors over syntax colors.
+    ///
+    /// A removed and an added line are combined when they share some text and switch between
+    /// removed and added words at most three times, which is jj's default. Other changes keep
+    /// separate `-` and `+` lines, as do lines with caller-supplied highlights, lines that differ
+    /// in their final newline, and replacements beyond the word-highlight size limits.
+    ///
+    /// Counts, search, selection, and copied text still treat the two lines as separate source.
+    /// The next render rebuilds layout and keeps the source position at the viewport.
+    ///
+    /// ```
+    /// use ratatui::buffer::Buffer;
+    /// use ratatui::layout::Rect;
+    /// use ratatui::widgets::StatefulWidget;
+    /// use ratatui_diff::{Diff, DiffDocument, DiffState};
+    ///
+    /// let document = DiffDocument::from_text("let id: u32;\n", "let id: u64;\n");
+    /// let widget = Diff::new(&document)
+    ///     .inline_changes(true)
+    ///     .line_numbers(false);
+    /// let area = Rect::new(0, 0, 16, 2);
+    /// let mut buffer = Buffer::empty(area);
+    /// (&widget).render(area, &mut buffer, &mut DiffState::new());
+    /// let line: String = (0..16).map(|x| buffer[(x, 1)].symbol()).collect();
+    /// assert_eq!(line, "~let id: u32u64;");
+    /// ```
+    pub fn inline_changes(mut self, enabled: bool) -> Self {
+        self.inline = enabled;
+        self
+    }
+
     /// Override display styles without invalidating layout.
     pub fn theme(mut self, theme: DiffTheme) -> Self {
         self.theme = theme;
@@ -1446,6 +1518,7 @@ impl<'a> Diff<'a> {
             whitespace: self.whitespace,
             tab: self.tab,
             context: self.context,
+            inline: self.inline && self.mode == ViewMode::Unified,
         };
         if state
             .selection_document
@@ -1491,6 +1564,7 @@ impl<'a> Diff<'a> {
                 || previous.whitespace != key.whitespace
                 || previous.tab != key.tab
                 || previous.context != key.context
+                || previous.inline != key.inline
         });
 
         // Screen offsets change with wrapping or mode; a source location survives both. Header
@@ -1689,7 +1763,24 @@ impl<'a> Diff<'a> {
                         summary.fold = Some(index);
                         state.rows.push(summary);
                     }
-                    if self.mode == ViewMode::Unified || line.kind == LineKind::Context {
+                    let inline = self.inline && self.mode == ViewMode::Unified;
+                    if inline && line.kind != LineKind::Context {
+                        let end = change_end(&source.lines, n);
+                        for left in self.inline_contents(&source.lines[n..end]) {
+                            state.rows.push(Row {
+                                file,
+                                hunk: Some(hunk),
+                                left,
+                                right: None,
+                                header: false,
+                                fold: None,
+                                hidden: None,
+                                gap: false,
+                                file_header: false,
+                            });
+                        }
+                        n = end;
+                    } else if self.mode == ViewMode::Unified || line.kind == LineKind::Context {
                         let left = content(line, self.whitespace, self.tab);
                         let right = (self.mode == ViewMode::Split)
                             .then(|| content(line, self.whitespace, self.tab));
@@ -1706,10 +1797,7 @@ impl<'a> Diff<'a> {
                         });
                         n += 1;
                     } else {
-                        let end = source.lines[n..]
-                            .iter()
-                            .position(|l| l.kind == LineKind::Context)
-                            .map_or(source.lines.len(), |x| n + x);
+                        let end = change_end(&source.lines, n);
                         for (old, new) in crate::compare::replacement_pairs(&source.lines[n..end]) {
                             let left = old.map_or_else(empty, |i| {
                                 content(&source.lines[n + i], self.whitespace, self.tab)
@@ -1759,6 +1847,38 @@ impl<'a> Diff<'a> {
                 .statistics
                 .push_str(&format!(" · {metadata} metadata"));
         }
+    }
+
+    /// Lay out one run of changed lines, combining replacement pairs that read well on one line.
+    ///
+    /// Lines between combined pairs keep unified order: every deletion, then every insertion.
+    fn inline_contents(self, lines: &[DiffLine]) -> Vec<Content> {
+        let prepare = |line| content(line, self.whitespace, self.tab);
+        // Longer runs have no automatic word highlights either.
+        if lines.len() > crate::compare::MAX_REFINED_LINES {
+            return lines.iter().map(prepare).collect();
+        }
+        let mut contents = Vec::new();
+        let mut inserts = Vec::new();
+        for (old, new) in crate::compare::replacement_pairs(lines) {
+            if let (Some(old), Some(new)) = (old, new)
+                && let Some(pieces) = crate::compare::inline_pieces(&lines[old], &lines[new])
+            {
+                contents.extend(inserts.drain(..).map(prepare));
+                contents.push(inline_content(
+                    &lines[old],
+                    &lines[new],
+                    &pieces,
+                    self.whitespace,
+                    self.tab,
+                ));
+                continue;
+            }
+            contents.extend(old.map(|old| prepare(&lines[old])));
+            inserts.extend(new.map(|new| &lines[new]));
+        }
+        contents.extend(inserts.into_iter().map(prepare));
+        contents
     }
 
     // Context runs are bounded by changes or hunk edges. Keep radius lines at each change,
@@ -1957,6 +2077,14 @@ impl<'a> Diff<'a> {
             self.gutter_width(digits).min(pane)
         }
     }
+}
+
+/// End of the run of changed lines containing `start`.
+fn change_end(lines: &[DiffLine], start: usize) -> usize {
+    lines[start..]
+        .iter()
+        .position(|line| line.kind == LineKind::Context)
+        .map_or(lines.len(), |length| start + length)
 }
 
 /// Cells before source text. Painting, wrapping, and hit testing share this width.
@@ -2335,6 +2463,7 @@ impl Diff<'_> {
         }
         if !header && !(screen.continuation && segment.is_empty()) {
             let marker = match content.kind {
+                LineKind::Context if content.inline.is_some() => '~',
                 LineKind::Context => ' ',
                 LineKind::Insert => '+',
                 LineKind::Delete => '-',
@@ -2386,6 +2515,24 @@ impl Diff<'_> {
                 }
             }
             buf.set_stringn(x, y, numbers, gutter, number_style);
+            if content.inline.is_some() && self.numbers {
+                // Each number belongs to one side of the change, so tint them separately.
+                let middle = state.digits + 1;
+                let sides = [
+                    (0..middle, self.theme.delete, self.theme.delete_gutter),
+                    (
+                        middle..gutter.min(state.digits * 2 + 5),
+                        self.theme.insert,
+                        self.theme.insert_gutter,
+                    ),
+                ];
+                for (columns, line, tint) in sides {
+                    let style = row_style.patch(line).patch(self.theme.gutter).patch(tint);
+                    for column in columns.start..columns.end.min(gutter) {
+                        buf[(x + column as u16, y)].set_style(style);
+                    }
+                }
+            }
             if screen.continuation {
                 for column in 0..gutter {
                     let cell = &mut buf[(x + column as u16, y)];
@@ -2409,12 +2556,16 @@ impl Diff<'_> {
             }
             if let Some(column) = marker_column.filter(|&column| column < gutter) {
                 let cell = &mut buf[(x + column as u16, y)];
+                let tint = cell.bg;
                 cell.reset();
-                cell.set_char(marker).set_style(if self.numbers {
-                    marker_style
-                } else {
-                    row_style
-                });
+                cell.set_char(marker)
+                    .set_style(if content.inline.is_some() {
+                        row_style.bg(tint)
+                    } else if self.numbers {
+                        marker_style
+                    } else {
+                        row_style
+                    });
             }
             if let Some(column) = separator.filter(|&column| column < gutter) {
                 buf[(x + column as u16, y)]
@@ -2466,13 +2617,24 @@ impl Diff<'_> {
             Side::Old => content.old,
             Side::New => content.new,
         };
-        let candidates = source_line.map_or(&[][..], |line| {
-            state.search.indexes(SourcePosition {
-                file: row.file,
-                side: source_side,
-                line,
+        let candidates = |side, line: Option<usize>| {
+            line.map_or(&[][..], |line| {
+                let file = row.file;
+                state.search.indexes(SourcePosition { file, side, line })
             })
-        });
+        };
+        let primary = candidates(source_side, source_line);
+        // Unified context can be found through either selected side, and an inline change through
+        // both. Split panes and one-sided lines search only their own side.
+        let secondary = if self.mode == ViewMode::Unified
+            && source_side == Side::New
+            && (primary.is_empty() || content.inline.is_some())
+        {
+            candidates(Side::Old, content.old)
+        } else {
+            &[]
+        };
+        let searches = [(source_side, primary), (Side::Old, secondary)];
         #[cfg(feature = "syntax")]
         let syntax = source_line.map_or(&[][..], |line| {
             self.syntax.map_or(&[][..], |styles| {
@@ -2484,26 +2646,13 @@ impl Diff<'_> {
             })
         });
         #[cfg(feature = "syntax")]
-        let mut syntax_index = content
-            .glyphs
-            .get(first)
+        let mut syntax_index = content.glyphs[first..]
+            .iter()
+            .find(|glyph| glyph.side.is_none())
             .and_then(|glyph| glyph.bytes.as_ref())
             .map_or(0, |bytes| {
                 syntax.partition_point(|span| span.bytes.end <= bytes.start)
             });
-        // Unified context can be found through either selected side.
-        let candidates = if candidates.is_empty()
-            && self.mode == ViewMode::Unified
-            && let Some(line) = content.old
-        {
-            state.search.indexes(SourcePosition {
-                file: row.file,
-                side: Side::Old,
-                line,
-            })
-        } else {
-            candidates
-        };
         for glyph in &content.glyphs[first..segment.end] {
             if glyph.column < base {
                 continue;
@@ -2512,8 +2661,16 @@ impl Diff<'_> {
             if column + glyph.width > width {
                 break;
             }
+            // Within an inline change, the word itself shows which side it came from.
+            let style = match glyph.side {
+                Some(Side::Old) => self.theme.context.patch(self.theme.delete),
+                Some(Side::New) => self.theme.context.patch(self.theme.insert),
+                None => style,
+            };
             #[cfg(feature = "syntax")]
-            let style = glyph.bytes.as_ref().map_or(style, |bytes| {
+            let syntax_bytes = glyph.bytes.as_ref().filter(|_| glyph.side.is_none());
+            #[cfg(feature = "syntax")]
+            let style = syntax_bytes.map_or(style, |bytes| {
                 while syntax
                     .get(syntax_index)
                     .is_some_and(|span| span.bytes.end <= bytes.start)
@@ -2525,7 +2682,7 @@ impl Diff<'_> {
                     .filter(|span| span.bytes.start < bytes.end)
                     .map_or(style, |span| style.patch(span.style))
             });
-            let emphasized = if content.kind == LineKind::Insert {
+            let emphasized = if content.kind == LineKind::Insert || glyph.side == Some(Side::New) {
                 self.theme.insert_word
             } else {
                 self.theme.delete_word
@@ -2535,34 +2692,43 @@ impl Diff<'_> {
             } else {
                 style
             };
+            let style = if glyph.side == Some(Side::Old) && self.sides_look_alike() {
+                style.add_modifier(Modifier::CROSSED_OUT)
+            } else {
+                style
+            };
             let style = if glyph.whitespace_marker {
                 ghost_style(self.theme.context.patch(style), 4)
             } else {
                 style
             };
             let mut search_style = None;
-            if let Some(bytes) = &glyph.bytes {
+            for (side, candidates) in searches.iter().filter(|(_, found)| !found.is_empty()) {
+                let Some(bytes) = content.bytes(glyph, *side) else {
+                    continue;
+                };
                 let end = candidates.partition_point(|&(_, _, _, n)| {
                     state.search.matches[n].bytes.end <= bytes.start
                 });
-                let hits = candidates[end..]
+                let mut hits = candidates[end..]
                     .iter()
-                    .take_while(|&&(_, _, _, n)| state.search.matches[n].bytes.start < bytes.end);
-                for &(_, _, _, n) in hits {
-                    search_style = Some(if state.search.active == Some(n) {
-                        self.theme.search_active
-                    } else {
-                        self.theme.search_match
-                    });
-                    if state.search.active == Some(n) {
-                        break;
-                    }
+                    .map(|&(_, _, _, n)| n)
+                    .take_while(|&n| state.search.matches[n].bytes.start < bytes.end)
+                    .peekable();
+                if hits.peek().is_none() {
+                    continue;
                 }
+                if hits.any(|n| state.search.active == Some(n)) {
+                    search_style = Some(self.theme.search_active);
+                    break;
+                }
+                search_style = Some(self.theme.search_match);
             }
             let style = search_style.map_or(style, |highlight| style.patch(highlight));
-            let style = if glyph.bytes.as_ref().is_some_and(|bytes| {
-                selected_line
-                    .is_some_and(|(selection, position)| selection.intersects(position, bytes))
+            let style = if selected_line.is_some_and(|(selection, position)| {
+                content
+                    .bytes(glyph, position.side)
+                    .is_some_and(|bytes| selection.intersects(position, &bytes))
             }) {
                 style.patch(self.selection_style)
             } else {
@@ -2580,6 +2746,15 @@ impl Diff<'_> {
                 buf[(x + (gutter + column + cell) as u16, y)].set_style(style);
             }
         }
+    }
+}
+
+impl Diff<'_> {
+    /// Whether the theme gives removed and added words the same style, as monochrome does.
+    fn sides_look_alike(self) -> bool {
+        let word = |line: Style, word| if self.words { line.patch(word) } else { line };
+        word(self.theme.delete, self.theme.delete_word)
+            == word(self.theme.insert, self.theme.insert_word)
     }
 }
 
@@ -2609,6 +2784,7 @@ fn empty() -> Content {
         old: None,
         new: None,
         width: 0,
+        inline: None,
     }
 }
 
@@ -2634,39 +2810,118 @@ fn header(file: usize, hunk: Option<usize>, text: &str, tab: usize) -> Row {
 /// standalone zero-width clusters receive a dotted-circle base. Source highlight byte ranges are
 /// mapped before expansion; wrapping and clipping then share the prepared geometry.
 fn content(line: &DiffLine, whitespace: bool, tab: usize) -> Content {
-    let mut text = line.text.clone();
-    let mut glyphs = Vec::new();
-    let mut column = 0;
+    let mut display = Display::new(whitespace, tab);
     // Validated highlights are ordered and non-overlapping, so a forward cursor finds every range
     // intersecting each grapheme without rescanning earlier ranges.
     let ranges = line.highlights.as_deref().unwrap_or_default();
     let mut next = 0;
-    for (byte, g) in line.text.grapheme_indices(true) {
-        while ranges.get(next).is_some_and(|r| r.end <= byte) {
+    display.push(&line.text, 0, None, |bytes| {
+        while ranges.get(next).is_some_and(|r| r.end <= bytes.start) {
             next += 1;
         }
-        let emphasized = ranges[next..]
+        ranges[next..]
             .iter()
-            .take_while(|r| r.start < byte + g.len())
-            .any(|r| r.end > byte);
-        if g == "\t" {
-            let width = tab - column % tab;
-            for n in 0..width {
-                glyphs.push(Glyph {
-                    text: append_glyph_text(
-                        &mut text,
-                        if whitespace && n == 0 { "→" } else { " " },
-                    ),
-                    bytes: Some(byte..byte + g.len()),
-                    column,
-                    width: 1,
-                    emphasized,
-                    whitespace_marker: whitespace && n == 0,
-                });
-                column += 1;
+            .take_while(|r| r.start < bytes.end)
+            .any(|r| r.end > bytes.start)
+    });
+    if !line.terminated && (line.old.is_some() || line.new.is_some()) {
+        display.push_final_newline();
+    }
+    display.finish(line.kind, line.old, line.new, None)
+}
+
+/// Show a deletion and its insertion as one line, in the order of `pieces`.
+fn inline_content(
+    old: &DiffLine,
+    new: &DiffLine,
+    pieces: &[InlinePiece],
+    whitespace: bool,
+    tab: usize,
+) -> Content {
+    let mut display = Display::new(whitespace, tab);
+    let mut shared = Vec::new();
+    for piece in pieces {
+        match piece {
+            InlinePiece::Shared(a, b) => {
+                shared.push((b.start, a.start));
+                display.push(&new.text[b.clone()], b.start, None, |_| false);
             }
-        } else {
-            let mut display = if g.chars().any(char::is_control) {
+            InlinePiece::Changed(side, range) => {
+                let line = match side {
+                    Side::Old => old,
+                    Side::New => new,
+                };
+                display.push(&line.text[range.clone()], range.start, Some(*side), |_| {
+                    true
+                });
+            }
+        }
+    }
+    // Only lines that agree about their final newline are combined.
+    if !new.terminated {
+        display.push_final_newline();
+    }
+    display.finish(LineKind::Context, old.old, new.new, Some(shared.into()))
+}
+
+/// Display glyphs collected from left to right.
+struct Display {
+    text: String,
+    glyphs: Vec<Glyph>,
+    column: usize,
+    whitespace: bool,
+    tab: usize,
+}
+
+impl Display {
+    fn new(whitespace: bool, tab: usize) -> Self {
+        Self {
+            text: String::new(),
+            glyphs: Vec::new(),
+            column: 0,
+            whitespace,
+            tab,
+        }
+    }
+
+    /// Append source text that starts at byte `start` of its line.
+    fn push(
+        &mut self,
+        source: &str,
+        start: usize,
+        side: Option<Side>,
+        mut emphasized: impl FnMut(&Range<usize>) -> bool,
+    ) {
+        let whitespace = self.whitespace;
+        let stored = self.text.len();
+        self.text.push_str(source);
+        for (byte, g) in source.grapheme_indices(true) {
+            let bytes = start + byte..start + byte + g.len();
+            let mut glyph = Glyph {
+                text: stored + byte..stored + byte + g.len(),
+                emphasized: emphasized(&bytes),
+                bytes: Some(bytes),
+                column: self.column,
+                width: 1,
+                whitespace_marker: false,
+                side,
+            };
+            if g == "\t" {
+                for n in 0..self.tab - self.column % self.tab {
+                    let marker = whitespace && n == 0;
+                    let text = if marker { "→" } else { " " };
+                    self.glyphs.push(Glyph {
+                        text: append_glyph_text(&mut self.text, text),
+                        bytes: glyph.bytes.clone(),
+                        column: self.column,
+                        whitespace_marker: marker,
+                        ..glyph
+                    });
+                    self.column += 1;
+                }
+                continue;
+            }
+            if g.chars().any(char::is_control) {
                 let escaped = g
                     .chars()
                     .map(|c| {
@@ -2677,55 +2932,56 @@ fn content(line: &DiffLine, whitespace: bool, tab: usize) -> Content {
                         }
                     })
                     .collect::<String>();
-                append_glyph_text(&mut text, &escaped)
+                glyph.text = append_glyph_text(&mut self.text, &escaped);
             } else if whitespace && g == " " {
-                append_glyph_text(&mut text, "·")
-            } else {
-                byte..byte + g.len()
-            };
-            let width = text[display.clone()].width();
+                glyph.text = append_glyph_text(&mut self.text, "·");
+                glyph.whitespace_marker = true;
+            }
+            glyph.width = self.text[glyph.text.clone()].width();
             // A standalone zero-width cluster must not attach to the gutter or previous cell.
-            let width = if width == 0 {
-                display = append_glyph_text(&mut text, &format!("◌{g}"));
-                1
-            } else {
-                width
-            };
-            glyphs.push(Glyph {
-                text: display,
-                bytes: Some(byte..byte + g.len()),
-                column,
-                width,
-                emphasized,
-                whitespace_marker: whitespace && g == " ",
-            });
-            column += width;
+            if glyph.width == 0 {
+                glyph.text = append_glyph_text(&mut self.text, &format!("◌{g}"));
+                glyph.width = 1;
+            }
+            self.column += glyph.width;
+            self.glyphs.push(glyph);
         }
     }
 
-    // End-of-file notation is presentation only and has no source highlight range.
-    if !line.terminated && (line.old.is_some() || line.new.is_some()) {
+    /// Append end-of-file notation, which is presentation only and has no source range.
+    fn push_final_newline(&mut self) {
         for g in " ⏎".graphemes(true) {
             let width = g.width();
-            glyphs.push(Glyph {
-                text: append_glyph_text(&mut text, g),
+            self.glyphs.push(Glyph {
+                text: append_glyph_text(&mut self.text, g),
                 bytes: None,
-                column,
+                column: self.column,
                 width,
                 emphasized: false,
                 whitespace_marker: false,
+                side: None,
             });
-            column += width;
+            self.column += width;
         }
     }
-    Content {
-        text,
-        // Completed glyph geometry never grows. Discard preparation's geometric Vec slack.
-        glyphs: glyphs.into_boxed_slice(),
-        kind: line.kind,
-        old: line.old,
-        new: line.new,
-        width: column,
+
+    fn finish(
+        self,
+        kind: LineKind,
+        old: Option<usize>,
+        new: Option<usize>,
+        inline: Option<Box<[(usize, usize)]>>,
+    ) -> Content {
+        Content {
+            text: self.text,
+            // Completed glyph geometry never grows. Discard preparation's geometric Vec slack.
+            glyphs: self.glyphs.into_boxed_slice(),
+            kind,
+            old,
+            new,
+            width: self.column,
+            inline,
+        }
     }
 }
 

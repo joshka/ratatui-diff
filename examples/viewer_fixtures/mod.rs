@@ -15,8 +15,9 @@ pub(super) fn load(name: &str) -> Result<DiffDocument, Box<dyn Error>> {
         "whitespace" => whitespace(),
         "multi-file" => multi_file(),
         "patch" => Ok(DiffDocument::parse(include_str!("../fixtures/show.patch"))?),
+        "jj" => Ok(DiffDocument::parse(include_str!("../fixtures/jj.patch"))?),
         _ => Err(format!(
-            "unknown fixture: {name}; choose showcase, context, files, alignment, unicode, unicode-text, whitespace, multi-file, patch, or syntax"
+            "unknown fixture: {name}; choose showcase, context, files, alignment, unicode, unicode-text, whitespace, multi-file, patch, jj, or syntax"
         )
         .into()),
     }

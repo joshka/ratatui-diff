@@ -36,6 +36,7 @@ FIGURES = {
     "minimal-unified.png": "media/minimal-unified.png",
     "minimal-split.png": "media/minimal-split.png",
     "unified.png": "media/aardvark-unified.png",
+    "inline.png": "media/aardvark-inline.png",
     "split.png": "media/aardvark-split.png",
     "lines-only.png": "media/aardvark-lines-only.png",
     "no-numbers.png": "media/aardvark-no-numbers.png",

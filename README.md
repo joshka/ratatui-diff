@@ -83,6 +83,10 @@ Wrapped split rows use the taller side's height. Without wrapping, horizontal sc
 synchronized across panes. Graphemes are never split at viewport edges. Disable inline
 highlights with [`Diff::word_highlights`](https://docs.rs/ratatui-diff/latest/ratatui_diff/widget/struct.Diff.html#method.word_highlights) when whole-line styling is sufficient.
 
+[`Diff::inline_changes`](https://docs.rs/ratatui-diff/latest/ratatui_diff/widget/struct.Diff.html#method.inline_changes) shows an edited line once in unified view, with removed words beside
+their replacements, as jj's `:color-words` diffs do. Parse `jj diff --git` output to use it with
+jj; the `:color-words` text itself is not a patch.
+
 ## Syntax colors (optional)
 
 Enable the non-default `syntax` feature to use bundled Syntect grammars and two-face themes.

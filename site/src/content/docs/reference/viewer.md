@@ -33,6 +33,7 @@ cargo run --example viewer --features syntax -- \
 | `e` `z`             | Expand the first visible context fold; fold all                        |
 | `d`                 | Toggle document totals                                                 |
 | `s`                 | Toggle unified and split view                                          |
+| `l`                 | Toggle inline changes in unified view                                  |
 | `w`                 | Toggle wrapping                                                        |
 | `t`                 | Toggle whitespace markers                                              |
 | `n`                 | Toggle line numbers                                                    |
@@ -64,8 +65,9 @@ source selects it.
 | `--capture VARIANT` | Render one widget-only frame for documentation captures       |
 
 Fixtures: `showcase` (default), `context`, `files`, `alignment`, `unicode`, `unicode-text`,
-`whitespace`, `multi-file`, `patch`, and `syntax`. `patch` parses `git show` output with a rename,
-an edit, and a new file. All fixtures are built into the example; the viewer never reads files.
+`whitespace`, `multi-file`, `patch`, `jj`, and `syntax`. `patch` parses `git show` output with a
+rename, an edit, and a new file; `jj` parses `jj diff --git` output. All fixtures are built into the
+example; the viewer never reads files.
 
 ## How the screenshots are made
 
