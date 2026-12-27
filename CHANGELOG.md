@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [0.2.1](https://github.com/joshka/ratatui-diff/compare/v0.2.0...v0.2.1) - 2026-12-27
+
+### Other
+
+- Add syntax colors that build without a C compiler ([#79](https://github.com/joshka/ratatui-diff/pull/79))
+- Clarify that color-words output is not parsed ([#78](https://github.com/joshka/ratatui-diff/pull/78))
+- Show changed lines inline, like jj color-words ([#75](https://github.com/joshka/ratatui-diff/pull/75))
+
 - `Diff::inline_changes` shows an edited line once in unified view, with removed words beside their
   replacements, in the style of jj's `:color-words` diffs. Off by default.
 
