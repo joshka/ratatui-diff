@@ -1412,7 +1412,7 @@ impl<'a> Diff<'a> {
     ///
     /// Off by default. This is the style of jj's `:color-words` diffs. It works on any document,
     /// including one parsed from `jj diff --git`; the text that jj prints for `:color-words` is not
-    /// a patch and can't be parsed. Split view ignores this option.
+    /// a patch, and this crate doesn't parse it. Split view ignores this option.
     ///
     /// A combined line has both line numbers and a `~` marker. Unchanged words use
     /// [`context`](DiffTheme::context); removed and added words use the same styles as they do on
