@@ -166,11 +166,20 @@ impl DiffTheme {
         }
     }
 
-    /// A light-background preset with RGB text colors; retains the dark preset's word backgrounds.
+    /// A light-background preset with RGB text colors and pale backgrounds behind changed words.
+    ///
+    /// Changed words keep at least 4.5:1 contrast. Metadata headers use the terminal's cyan, as in
+    /// [`Self::dark`], and the widget leaves the terminal's own background in place.
     pub fn light() -> Self {
         Self {
             insert: Style::default().fg(Color::Rgb(0, 100, 0)),
             delete: Style::default().fg(Color::Rgb(160, 0, 0)),
+            insert_word: Style::default()
+                .bg(Color::Rgb(190, 235, 200))
+                .add_modifier(Modifier::BOLD),
+            delete_word: Style::default()
+                .bg(Color::Rgb(250, 205, 205))
+                .add_modifier(Modifier::BOLD),
             title: Style::default()
                 .fg(Color::Rgb(0, 85, 100))
                 .bg(Color::Rgb(222, 225, 230))
