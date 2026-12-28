@@ -3,7 +3,7 @@ title: Syntax colors
 description: Add language-aware foreground colors with the optional syntax feature.
 ---
 
-Syntax colors are optional. Enable the `syntax` feature to get bundled
+Syntax colors are optional. The `syntax` feature adds bundled
 [Syntect](https://github.com/trishume/syntect) grammars and
 [two-face](https://github.com/CosmicHorrorDev/two-face) themes. You pick a language and theme; the
 library tokenizes the source and maps colors onto the diff's original bytes.
@@ -42,8 +42,8 @@ in unified view too:
 
 ## Prepare, then attach
 
-Preparation tokenizes the source and is the expensive step. Do it outside the draw callback, keep
-the resulting `SyntaxStyles`, and borrow it from each frame's `Diff`.
+Preparing the colors is the slow step. Do it outside the draw callback, keep the resulting
+`SyntaxStyles`, and borrow it from each frame's `Diff`.
 
 ```rust
 use ratatui_diff::{Diff, DiffDocument, DiffTheme, FileSyntax, SyntaxHighlighter, SyntaxSource};
@@ -80,7 +80,7 @@ the styles, for example after a theme change, keeps scrolling, selection, search
 | `SyntaxSource::Retained`              | Best effort; parsing resets at each gap in the document          |
 
 Use `Full` when you have the complete files. `Retained` is for patch-only input, where a hunk can
-start inside a comment or string the parser never saw.
+start inside a comment or string that opened earlier.
 
 ## Contrast
 
@@ -93,8 +93,8 @@ overlays still draw on top.
 ## Limits
 
 By default, preparation accepts up to 64 MiB of input, 64 KiB per line, and one million retained
-spans. Use `SyntaxLimits` for stricter bounds. Limits bound memory and input size, not regex time,
-so schedule preparation for large inputs on a worker.
+spans. Use `SyntaxLimits` for stricter bounds. They don't limit how long matching takes, so prepare
+large inputs on a worker thread.
 
 ## Licenses
 

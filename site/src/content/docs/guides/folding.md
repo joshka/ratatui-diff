@@ -3,9 +3,9 @@ title: Folding and file headers
 description: Collapse files and unchanged context, pin totals, and keep the current file header visible.
 ---
 
-Folding changes what is displayed, never the document. Line numbers, search matches, and copied text
-still refer to the full source. Fold preferences live in `DiffState`, and your host decides which
-keys, clicks, or saved preferences drive them.
+Folding hides lines on screen and leaves the document alone. Line numbers, search, and copied text
+still use the full source. `DiffState` remembers what is folded, and your application decides which
+keys or clicks change it.
 
 | What folds          | Hides                                        | Control       | Available                           |
 | ------------------- | -------------------------------------------- | ------------- | ----------------------------------- |
@@ -19,7 +19,7 @@ Files start expanded. A multi-file patch looks like this:
 
 ![Five files expanded, each showing its header with change counts followed by its hunks.](/ratatui-diff/assets/files-expanded.png)
 
-Collapse them all to get an overview. Binary and metadata-only files stay listed:
+Collapse them all for a list of what changed. Binary and metadata-only files stay listed:
 
 ![The same five files collapsed to one header row each, with binary and metadata-only files labeled.](/ratatui-diff/assets/files-collapsed.png)
 
@@ -41,7 +41,7 @@ Clicking a file header returns `HitTest::FileHeader { fold }`, so a mouse toggle
 ### Restore saved preferences before the first frame
 
 To reopen a review with the same files collapsed, resolve saved paths against the current document
-and set them before rendering. The first frame then draws collapsed, with no expanded flash.
+and set them before rendering. The first frame then shows them collapsed.
 
 ```rust
 use ratatui_diff::{DiffDocument, DiffState};
@@ -57,7 +57,7 @@ for (index, file) in document.files().iter().enumerate() {
 }
 ```
 
-Persist paths, not handles or indexes: they aren't stable across documents.
+Save paths, because handles and indexes change from one document to the next.
 
 ## Fold unchanged context
 
@@ -76,15 +76,15 @@ let diff = Diff::new(&document).context_lines(Some(3));
 
 After rendering, `context_folds()` lists the candidates and `set_context_expanded` opens or closes
 one. Clicking a summary returns `HitTest::Fold { fold }`. Context from a patch that was never
-supplied shows only its line count and has no expansion control; to expand it, your host must
-provide a new document with the full source.
+supplied shows only its line count and has no expansion control; to expand it, supply a new document
+with the full source.
 
 ## What opens automatically
 
-Explicit jumps open the containing file and context fold on the next render: `scroll_to_source`,
-search navigation, hunk navigation, and `reveal_selection`. File navigation (`next_file`) visits
-headers without expanding them. Setting a search query or a selection alone doesn't open anything.
-Collapsing a file manually cancels any pending automatic reveal.
+Jumping to a folded line opens its file and context fold on the next render. This applies to
+`scroll_to_source`, `reveal_selection`, and moving between hunks or search matches. `next_file`
+stops at each header and leaves the file folded. Setting a search query or a selection doesn't open
+anything. If you collapse a file after a jump but before the next render, it stays collapsed.
 
 Collapsing a file keeps the context fold preferences inside it. Width, wrapping, and mode changes
 keep all preferences. Changing the context radius resets context folds, and replacing the document
@@ -110,8 +110,8 @@ never change with folding or wrapping, and binary files have no line estimate.
 
 ## Sticky file headers
 
-In a long diff, scrolling past a file's header loses its path and counts.
-`sticky_file_headers(true)` keeps the current file's header pinned above the content.
+In a long diff, a file's path and counts scroll out of view. `sticky_file_headers(true)` keeps the
+current file's header pinned above the content.
 
 ```rust
 use ratatui_diff::{Diff, DiffDocument};

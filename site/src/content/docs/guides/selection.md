@@ -3,9 +3,9 @@ title: Selection and hit-testing
 description: Map terminal cells back to source, select text, and copy the original bytes.
 ---
 
-The widget knows which source byte every rendered cell came from. Your host uses that to handle
-mouse hover and clicks, and to copy exactly what the reader selected, without gutters, wrap arrows,
-padding, or whitespace markers.
+The widget knows which source byte each cell on screen came from. Use that to handle mouse hover and
+clicks, and to copy the selected text without line numbers, wrap arrows, padding, or whitespace
+markers.
 
 ## Coordinates
 
@@ -78,7 +78,7 @@ are preserved. A selection wrapped across several rows copies as one line:
 
 ![A selection spanning wrapped rows with visible whitespace; copying it yields the source line without wrap arrows or dots.](/ratatui-diff/assets/selection-wrapped.png)
 
-Rules worth knowing:
+How selections behave:
 
 - A selection stays within one side of one file. Endpoints must be grapheme boundaries.
 - Keyboard motion moves by whole graphemes and can't cross a missing patch line.

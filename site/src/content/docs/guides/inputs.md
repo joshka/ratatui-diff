@@ -60,16 +60,16 @@ available.
 Commit and mail headers before the first Git section are skipped. Git's `a/` and `b/` prefixes are
 removed, so `DiffFile` paths name repository files; a plain unified diff keeps its paths as written
 unless both sides carry those prefixes for the same file. A hunk with more lines than its header
-counts is rejected rather than truncated.
+counts is rejected.
 
 `ratatui-diff` doesn't parse jj's default `:color-words` output. It is meant for display: a changed
 line can read `u32u64`, where only the color says which part was removed. Pass `--git` to get a
 patch, then use [inline changes](../appearance/#inline-changes) to draw it in a similar style.
 Output from an external diff tool is parsed only if that tool prints a unified diff.
 
-A patch only contains the lines it was generated with. The widget counts omitted lines rather than
-inventing them, and selection and search never cross those gaps. If your host can read the full
-files, comparing them with `compare` gives the reader expandable context.
+A patch only contains the lines it was generated with. The widget shows how many lines are missing,
+and selection and search can't cross those gaps. If your application can read the full files, use
+`compare` instead, so readers can expand the unchanged lines.
 
 ![Two files: the first was compared from full source and offers expandable unchanged lines; the second came from a patch and counts its omitted lines without offering to expand them.](/ratatui-diff/assets/context-folds.png)
 
@@ -78,16 +78,16 @@ files, comparing them with `compare` gives the reader expandable context.
 `DiffDocument::new` validates caller-provided files, hunks, lines, and highlight ranges. Use it when
 another tool already computed the diff, or to supply your own word highlights.
 
-## Text fidelity
+## Line endings, control characters, and binary files
 
 Source content keeps CRLF line endings and final-newline differences. Control characters are shown
-as visible notation instead of being sent to the terminal. Binary changes appear as one-line
-summaries, and metadata-only changes (such as a mode change) are labeled.
+as visible text, so they can't affect the terminal. Binary changes appear as one-line summaries, and
+metadata-only changes (such as a mode change) are labeled.
 
 ## Large inputs
 
-Comparison is synchronous. For large documents, prepare the `DiffDocument` on a worker thread and
-hand it to the UI when it is ready. Rendering reuses the comparison and only draws visible rows, but
-the first layout and each resize process the whole document. Very large replacements fall back to
-whole-line styling when they exceed the word-comparison limits. See
+Comparing text blocks the current thread. For large documents, prepare the `DiffDocument` on a
+worker thread and hand it to the UI when it is ready. Rendering reuses the comparison and only draws
+visible rows, but the first layout and each resize process the whole document. Very large
+replacements fall back to whole-line styling when they exceed the word-comparison limits. See
 [Performance](../../reference/performance/) for measurements.
