@@ -253,6 +253,20 @@ fn rgb_continuation_cues_use_half_the_number_to_row_color_difference() {
     assert!(!arrow.modifier.contains(Modifier::DIM));
 }
 
+#[test]
+fn light_changed_words_are_readable_on_pale_backgrounds() {
+    let theme = DiffTheme::light();
+    for (line, word) in [
+        (theme.insert, theme.insert_word),
+        (theme.delete, theme.delete_word),
+    ] {
+        let style = line.patch(word);
+        let (foreground, background) = (style.fg.unwrap(), style.bg.unwrap());
+        assert!(contrast(foreground, background) >= 4.5);
+        assert!(luminance(background) > 0.6, "{background:?} is not pale");
+    }
+}
+
 fn contrast(foreground: Color, background: Color) -> f64 {
     let foreground = luminance(foreground);
     let background = luminance(background);

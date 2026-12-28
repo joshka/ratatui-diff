@@ -37,8 +37,9 @@ example terminal also uses Aardvark Ink for the surrounding screen.
 | `aardvark_ink()` | Explicit RGB foregrounds and backgrounds       | Using fixed colors on a dark background    |
 | `monochrome()`   | No explicit colors                             | Displaying changes without explicit colors |
 
-The default is `dark()`. `light()` overrides text colors and inherits other styles from `dark()`;
-check its headers and word highlights against the terminal palette used by your application.
+The default is `dark()`. `light()` sets its own text colors and pale green and red backgrounds
+behind changed words. Its metadata headers use the terminal's cyan, so check those against the
+palette used by your application.
 
 ## Choose unified or split view
 

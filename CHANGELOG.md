@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- `DiffTheme::light()` marks changed words with pale green and red backgrounds instead of dark grey,
+  which made them hard to read.
+
 ## [0.2.1](https://github.com/joshka/ratatui-diff/compare/v0.2.0...v0.2.1) - 2026-12-27
 
 ### Added
