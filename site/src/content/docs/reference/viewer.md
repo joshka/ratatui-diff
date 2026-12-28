@@ -13,7 +13,7 @@ screenshot on this site comes from it or from
 cargo run --example viewer
 cargo run --example viewer -- --aardvark-ink
 cargo run --example viewer --features syntax -- \
-  --fixture syntax --aardvark-ink --syntax Coldark-Dark --syntax-contrast
+  --fixture review --aardvark-ink --syntax Coldark-Dark --syntax-contrast
 ```
 
 ![The viewer in unified view with its mode line above the diff and key hints below.](/ratatui-diff/assets/hit-testing.png)
@@ -65,9 +65,10 @@ source selects it.
 | `--capture VARIANT` | Render one widget-only frame for documentation captures       |
 
 Fixtures: `showcase` (default), `context`, `files`, `alignment`, `unicode`, `unicode-text`,
-`whitespace`, `multi-file`, `patch`, `jj`, and `syntax`. `patch` parses `git show` output with a
-rename, an edit, and a new file; `jj` parses `jj diff --git` output. All fixtures are built into the
-example; the viewer never reads files.
+`whitespace`, `multi-file`, `patch`, `jj`, `review`, and `syntax`. `patch` parses `git show` output
+with a rename, an edit, and a new file; `jj` parses `jj diff --git` output, and `review` shows the
+same change without its Git header lines. All fixtures are built into the example; the viewer never
+reads files.
 
 ## How the screenshots are made
 

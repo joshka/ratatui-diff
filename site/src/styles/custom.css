@@ -1,41 +1,207 @@
-/* Aardvark Ink, the palette used by every capture, so screenshots sit on matching chrome. */
+/* Aardvark Deep, as on joshka.net: a near-black page with solid slate panels. Captures use the
+   slightly lighter Aardvark Ink background, so they read as panels too. */
 :root {
-  --sl-color-white: #dfe5ee;
-  --sl-color-gray-1: #c9d0db;
+  --sl-font: 'Fira Sans', system-ui, sans-serif;
+  --sl-font-mono: 'Fira Code Variable', ui-monospace, Menlo, Consolas, monospace;
+  --panel: #121925;
+  --panel-border: #2a3443;
+  --panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 30px -12px rgb(0 0 0 / 0.7);
+  --button: #2464c0;
+  --button-hover: #2f74d6;
+
+  --sl-color-white: #eef0f5;
+  --sl-color-gray-1: #dfe5ee;
   --sl-color-gray-2: #b4bcca;
-  --sl-color-gray-3: #6f7a8f;
-  --sl-color-gray-4: #3a4152;
-  --sl-color-gray-5: #222734;
-  --sl-color-gray-6: #161b27;
-  --sl-color-black: #0f141f;
-  --sl-color-accent-low: #10302f;
-  --sl-color-accent: #269d9a;
-  --sl-color-accent-high: #a5e6e3;
-  --sl-color-text-accent: #52c4c0;
-  --sl-color-bg-nav: #0c1019;
-  --sl-color-bg-sidebar: #0c1019;
-  --sl-color-hairline: #2a3142;
-  /* Captures are ~1460px wide; give them more room than Starlight's 45rem default. */
+  --sl-color-gray-3: #8f98ab;
+  --sl-color-gray-4: #444c5e;
+  --sl-color-gray-5: #232b36;
+  --sl-color-gray-6: #10151f;
+  --sl-color-black: #0a0e17;
+  --sl-color-accent-low: #172a48;
+  --sl-color-accent: #2464c0;
+  --sl-color-accent-high: #c5dafa;
+  --sl-color-text-accent: #76a8f2;
+  --sl-color-bg-nav: #0a0e17;
+  --sl-color-bg-sidebar: #0a0e17;
+  --sl-color-hairline: #232b36;
+  --sl-color-hairline-light: #232b36;
+  --sl-color-hairline-shade: #232b36;
+  --sl-text-h1: 2.125rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.25rem;
+  --sl-text-h4: 1.0625rem;
+  /* Captures are ~1360px wide; give them more room than Starlight's 45rem default. */
   --sl-content-width: 54rem;
 }
 
 :root[data-theme='light'] {
-  --sl-color-white: #0f141f;
+  --panel: #ffffff;
+  --panel-border: #dde2ea;
+  --panel-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 8px 24px -12px rgb(16 24 40 / 0.18);
+  --button: #2464c0;
+  --button-hover: #1b52a3;
+
+  --sl-color-white: #1d2330;
   --sl-color-gray-1: #222734;
   --sl-color-gray-2: #3a4152;
   --sl-color-gray-3: #5a6377;
   --sl-color-gray-4: #9aa3b3;
-  --sl-color-gray-5: #cdd3dd;
-  --sl-color-gray-6: #e9edf2;
-  --sl-color-gray-7: #f5f7fa;
-  --sl-color-black: #ffffff;
-  --sl-color-accent-low: #cdeeed;
-  --sl-color-accent: #137a77;
-  --sl-color-accent-high: #0b3f3d;
-  --sl-color-text-accent: #106a67;
-  --sl-color-bg-nav: #f5f7fa;
-  --sl-color-bg-sidebar: #f5f7fa;
+  --sl-color-gray-5: #d5dae3;
+  --sl-color-gray-6: #eef1f5;
+  --sl-color-gray-7: #f2f4f7;
+  --sl-color-black: #f7f8fa;
+  --sl-color-accent-low: #d9e6fa;
+  --sl-color-accent: #2464c0;
+  --sl-color-accent-high: #173f7a;
+  --sl-color-text-accent: #2464c0;
+  --sl-color-bg-nav: #f7f8fa;
+  --sl-color-bg-sidebar: #f7f8fa;
   --sl-color-hairline: #d5dae3;
+  --sl-color-hairline-light: #d5dae3;
+  --sl-color-hairline-shade: #d5dae3;
+}
+
+/* Mono headings over Fira Sans text, as on joshka.net. */
+.site-title,
+h1#_top,
+.sl-markdown-content :is(h1, h2, h3, h4):not(:where(.not-content *)),
+.feature h3 {
+  font-family: var(--__sl-font-mono);
+  font-weight: 600;
+}
+
+.site-title {
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-lg);
+}
+
+/* Programming ligatures would misquote operators such as `->` and `!=`. */
+code,
+pre {
+  font-variant-ligatures: none;
+}
+
+.sl-markdown-content code:not(:where(.not-content *)) {
+  border-radius: 0.25rem;
+}
+
+/* The current page is a quiet slate-blue row, not a bright fill. */
+#starlight__sidebar a[aria-current='page'],
+#starlight__sidebar a[aria-current='page']:is(:hover, :focus) {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
+}
+
+/* Home page. */
+[data-has-hero] .hero {
+  grid-template-columns: 100%;
+  padding-block: clamp(1.5rem, 6vmin, 3.5rem) 0;
+}
+
+[data-has-hero] .hero .stack {
+  text-align: start;
+}
+
+[data-has-hero] .hero .copy {
+  align-items: flex-start;
+}
+
+[data-has-hero] .hero h1 {
+  font-size: clamp(var(--sl-text-3xl), 5vw, 3rem);
+}
+
+[data-has-hero] .hero .copy > * {
+  max-width: 44rem;
+}
+
+[data-has-hero] .hero .tagline {
+  font-size: var(--sl-text-lg);
+  line-height: 1.6;
+}
+
+[data-has-hero] .hero .actions {
+  gap: 0.75rem;
+  justify-content: flex-start;
+}
+
+.sl-link-button {
+  border-radius: 0.5rem;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  padding: 0.65rem 1.1rem;
+}
+
+.sl-link-button.primary {
+  background: var(--button);
+  border-color: var(--button);
+  color: #ffffff;
+}
+
+.sl-link-button.primary:hover {
+  background: var(--button-hover);
+  color: #ffffff;
+}
+
+.sl-link-button.secondary {
+  background: var(--panel);
+  border-color: var(--panel-border);
+}
+
+.sl-link-button.secondary:hover {
+  border-color: var(--sl-color-text-accent);
+}
+
+.features {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  margin-block: 1.5rem 3.5rem;
+}
+
+.feature {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 0.625rem;
+  box-shadow: var(--panel-shadow);
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem 1.25rem 0.8rem;
+}
+
+.feature h3 {
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-lg);
+  line-height: 1.3;
+}
+
+.feature-text {
+  color: var(--sl-color-gray-3);
+  flex: 1;
+  font-size: var(--sl-text-sm);
+  line-height: 1.6;
+  margin-block: 0.5rem 0.9rem;
+}
+
+.feature-text code {
+  color: var(--sl-color-gray-1);
+  font-size: 0.95em;
+}
+
+.feature-links {
+  border-top: 1px solid var(--panel-border);
+  display: flex;
+  font-size: var(--sl-text-sm);
+  gap: 1.25rem;
+  padding-top: 0.65rem;
+}
+
+.feature-links a {
+  color: var(--sl-color-text-accent);
+  text-decoration: none;
+}
+
+.feature-links a:hover {
+  text-decoration: underline;
 }
 
 /* Terminal captures keep their own palette in either site theme; frame them like a terminal. */
@@ -72,9 +238,9 @@
 
 .hero-shot img {
   width: 100%;
-  border: 1px solid var(--sl-color-hairline);
-  border-radius: 0.75rem;
-  box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.6);
+  border-color: var(--panel-border);
+  border-radius: 0.625rem;
+  box-shadow: var(--panel-shadow);
 }
 
 details.gif summary {

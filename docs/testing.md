@@ -34,18 +34,19 @@ For integrated acceptance against a frozen executable, pass `--viewer /absolute/
 `--viewer-revision COMMIT`; `viewer.txt` retains its path, revision, and executable SHA-256. The
 ordinary default still resolves this checkout’s Cargo target.
 
-[Betamax 0.1.22](https://github.com/joshka/betamax/releases/tag/betamax-v0.1.22) is the first
-published release with mouse input, live resize, and settled assertions. Its tag resolves to
-[`5650cb1ebcf7251b34ee9e9f70bfe7bb3f3242b2`](https://github.com/joshka/betamax/commit/5650cb1ebcf7251b34ee9e9f70bfe7bb3f3242b2).
-CI downloads the exact Linux release asset and verifies its SHA-256 before running the scenarios.
-The `terminal-acceptance` job is blocking through the `required` aggregate; its artifact upload uses
+CI pins [Betamax 0.6.0](https://github.com/joshka/betamax/releases/tag/betamax-v0.6.0). Its tag
+resolves to
+[`674754917adb4cf7bcfe65e9c59c811b4e3d7009`](https://github.com/joshka/betamax/commit/674754917adb4cf7bcfe65e9c59c811b4e3d7009).
+Tapes start with `Set Preset Bare`, which leaves out Betamax's window frame and margin. CI downloads
+the exact Linux release asset and verifies its SHA-256 before running the scenarios. The
+`terminal-acceptance` job is blocking through the `required` aggregate; its artifact upload uses
 `if: always()` to retain PNG/JSON checkpoints, logs, tool identity, and failure diagnostics.
 
-For local release validation, download the matching 0.1.22 platform asset and verify the digest
-reported by the release API. Set `BETAMAX` to the extracted executable, `BETAMAX_VERSION=0.1.22`,
-and `BETAMAX_REVISION=5650cb1ebcf7251b34ee9e9f70bfe7bb3f3242b2`. The macOS arm64 asset digest is
-`0fe9e07cf963a668725508fd5afa62120245950fded75718898546c4de22f98e`; the Linux x86-64 asset digest is
-`497c0bbf6da724e90be49e48ade317d99567e4b03e4e86f03c0dac691ec6358f`. These released artifacts replace
+For local release validation, download the matching 0.6.0 platform asset and verify the digest
+reported by the release API. Set `BETAMAX` to the extracted executable, `BETAMAX_VERSION=0.6.0`, and
+`BETAMAX_REVISION=674754917adb4cf7bcfe65e9c59c811b4e3d7009`. The macOS arm64 asset digest is
+`c170747d6f7309f968f49f4563f45ed1cda737ff1ee872e42a5cb06ec0252e40`; the Linux x86-64 asset digest is
+`faed79e438d485ebd808733972c482769911fe59708738ff71a4ff7ad9e47328`. These released artifacts replace
 preliminary source-built evidence from revision `9a7a34597ae08f428b8363269571325e87d0984f`, which
 reported 0.1.21 while using unreleased commands.
 
@@ -134,6 +135,6 @@ new measurements there rather than in this guide.
 The [worked example](sticky-headers-walkthrough.md) records one scenario from baseline capture
 through terminal assertions, a real failure, visual inspection, acceptance, review, and
 documentation. `examples/terminal-ux-sticky.tape` is required in `terminal-acceptance` through the
-pinned `joshka/betamax-action` integration, using released Betamax 0.1.22. Its screenshots and JSON
+pinned `joshka/betamax-action` integration, using released Betamax 0.6.0. Its screenshots and JSON
 are retained by the existing always-run artifact upload. Local refresh commands and source/tool
 identity are recorded in the walkthrough.

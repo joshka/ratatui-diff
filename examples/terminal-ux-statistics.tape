@@ -1,4 +1,5 @@
 # Supplied text counts remain independent of folding and geometry.
+Set Preset Bare
 Set Shell "bash --noprofile --norc"
 Set Width 1340
 Set Height 680

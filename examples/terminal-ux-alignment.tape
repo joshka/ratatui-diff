@@ -1,4 +1,5 @@
 # Matched lines, wide-cell continuations, and original source mapping after split alignment.
+Set Preset Bare
 Set Shell "bash --noprofile --norc"
 Set Width 1340
 Set Height 680

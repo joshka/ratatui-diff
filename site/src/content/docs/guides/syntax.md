@@ -8,16 +8,22 @@ Syntax colors are optional. Enable the `syntax` feature to get bundled
 [two-face](https://github.com/CosmicHorrorDev/two-face) themes. You pick a language and theme; the
 library tokenizes the source and maps colors onto the diff's original bytes.
 
+![A Rust change in unified view with syntax colors over the red and green row backgrounds.](/ratatui-diff/assets/hero.png)
+
 ```sh
 cargo add ratatui-diff --features syntax
 ```
 
 Default builds don't include these dependencies.
 
-The `syntax` feature needs a C compiler, because it builds the Oniguruma regex engine. To build
-without one, use `syntax-fancy` instead. It has the same API and uses a regex engine written in
-Rust. It takes about 3 to 10 times longer to prepare colors, and leaves out a few languages, such as
-PowerShell.
+## Choose a feature
+
+Both features have the same API. If both are enabled, `syntax` wins.
+
+| Feature        | Needs a C compiler | Preparing colors           | Languages                               |
+| -------------- | ------------------ | -------------------------- | --------------------------------------- |
+| `syntax`       | Yes, for Oniguruma | Fastest                    | All bundled                             |
+| `syntax-fancy` | No                 | About 3 to 10 times slower | All but a few, such as PowerShell       |
 
 ## Before and after
 
@@ -93,5 +99,5 @@ so schedule preparation for large inputs on a worker.
 ## Licenses
 
 The bundled grammars and themes carry their own license terms. If you distribute an application with
-the `syntax` feature, include the text returned by `SyntaxHighlighter::acknowledgements()`. The
-viewer prints it with `cargo run --example viewer --features syntax -- --syntax-licenses`.
+either feature, include the text returned by `SyntaxHighlighter::acknowledgements()`. The viewer
+prints it with `cargo run --example viewer --features syntax -- --syntax-licenses`.

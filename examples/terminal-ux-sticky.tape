@@ -1,6 +1,7 @@
 # One scenario: scripts/sticky-headers.py derives baseline and paced captures from this tape.
 # Candidate blocks contain only expectations or the pinned-header click, never scroll sequences.
 
+Set Preset Bare
 Set Shell "bash --noprofile --norc"
 Set Width 1340
 Set Height 680

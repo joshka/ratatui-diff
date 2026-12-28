@@ -39,8 +39,8 @@ def main():
     viewer = args.viewer.resolve()
     betamax = Path(shutil.which(os.environ.get("BETAMAX", "betamax"))).resolve()
     version = subprocess.check_output([str(betamax), "--version"], text=True).strip()
-    if version != "betamax 0.1.22":
-        raise SystemExit(f"Expected released betamax 0.1.22, found {version}")
+    if version != "betamax 0.6.0":
+        raise SystemExit(f"Expected released betamax 0.6.0, found {version}")
     source = ROOT / "examples/terminal-ux-sticky.tape"
     lines = []
     candidate = False

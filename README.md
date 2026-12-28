@@ -256,18 +256,18 @@ This pre-1.0 API may change between minor releases.
 
 ## Views
 
-Unified view keeps additions and deletions together, with changed words emphasized.
+Unified view keeps additions and deletions together, with changed words emphasized. Syntax colors
+are optional.
 
-![Unified diff with line numbers and word highlights](https://github.com/joshka/ratatui-diff/releases/download/media-v1/unified.png)
+![Unified diff of a Rust file with syntax colors, a title bar, and tinted line numbers](https://www.joshka.net/ratatui-diff/assets/hero.png)
 
-Split view places old source on the left and new source on the right.
+[Inline changes](https://www.joshka.net/ratatui-diff/assets/inline-syntax.png) show each edited line
+once. Split view places old source on the left and new source on the right.
 
-![Split diff with aligned old and new source](https://github.com/joshka/ratatui-diff/releases/download/media-v1/split.png)
+![Split diff with aligned old and new source](https://www.joshka.net/ratatui-diff/assets/split.png)
 
-[Whitespace markers](https://github.com/joshka/ratatui-diff/releases/download/media-v1/whitespace.png)
-make spaces visible. The
-[animated demo](https://github.com/joshka/ratatui-diff/releases/download/media-v1/viewer.gif) holds
-each captioned view for five seconds.
+The [animated demo](https://www.joshka.net/ratatui-diff/assets/tour.gif) switches between these
+views and searches the diff.
 
 ## Development
 

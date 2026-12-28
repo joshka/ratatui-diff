@@ -1,6 +1,7 @@
 # Adapted from Betamax PR172 at 2688c76e9f1b1d930c9be056f91d63258ceb6c79.
 # Set RATATUI_DIFF_VIEWER to a built viewer from merged ratatui-diff main.
 Output media/terminal-ux/selection-resize-interaction.gif
+Set Preset Bare
 Set Shell "bash --noprofile --norc"
 Set Width 1340
 Set Height 680

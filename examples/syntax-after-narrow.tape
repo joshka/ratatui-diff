@@ -1,4 +1,5 @@
 # Pinned from the Ghostty Aardvark Ink palette; RGB diff colors are selected separately.
+Set Preset Bare
 Set Width 780
 Set Height 650
 Set Padding 22

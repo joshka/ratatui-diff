@@ -1,5 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { ExpressiveCodeTheme } from '@astrojs/starlight/expressive-code';
+import { readFileSync } from 'node:fs';
 
 // Served by GitHub Pages under the joshka.net user site, so every URL carries this prefix.
 const base = '/ratatui-diff';
@@ -9,6 +11,10 @@ const canonicalBasePathScript = [
   '}',
 ].join('\n');
 
+const aardvarkInk = ExpressiveCodeTheme.fromJSONString(
+  readFileSync(new URL('./src/themes/aardvark-ink.json', import.meta.url), 'utf8'),
+);
+
 export default defineConfig({
   site: 'https://www.joshka.net',
   base,
@@ -17,7 +23,33 @@ export default defineConfig({
     starlight({
       title: 'ratatui-diff',
       description: 'A navigable unified and split diff widget for Ratatui.',
-      customCss: ['./src/styles/custom.css'],
+      customCss: [
+        '@fontsource/fira-sans/latin-400.css',
+        '@fontsource/fira-sans/latin-400-italic.css',
+        '@fontsource/fira-sans/latin-600.css',
+        '@fontsource-variable/fira-code/index.css',
+        './src/styles/custom.css',
+      ],
+      expressiveCode: {
+        themes: [aardvarkInk, 'starlight-light'],
+        defaultProps: { overridesByLang: { 'sh,bash,console': { frame: 'none' } } },
+        styleOverrides: {
+          borderRadius: '0.5rem',
+          borderColor: 'var(--panel-border)',
+          codeBackground: 'var(--sl-color-gray-6)',
+          frames: {
+            editorTabBarBackground: 'var(--panel)',
+            editorTabBarBorderBottomColor: 'var(--panel-border)',
+            editorActiveTabBackground: 'var(--sl-color-gray-6)',
+            editorActiveTabIndicatorTopColor: 'transparent',
+            editorActiveTabIndicatorBottomColor: 'transparent',
+            terminalBackground: 'var(--sl-color-gray-6)',
+            terminalTitlebarBackground: 'var(--panel)',
+            terminalTitlebarBorderBottomColor: 'var(--panel-border)',
+            frameBoxShadowCssValue: 'none',
+          },
+        },
+      },
       head: [
         {
           tag: 'script',

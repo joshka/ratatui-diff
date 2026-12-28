@@ -1,5 +1,6 @@
 # Totals are optional and remain pinned while the document scrolls.
 Output media/statistics-interaction-20261009-v2.gif
+Set Preset Bare
 Set Shell "bash --noprofile --norc"
 Set Width 1340
 Set Height 680

@@ -31,7 +31,7 @@ jobs:
       - run: rustup toolchain install stable --profile minimal
       - uses: taiki-e/install-action@v2.91.5
         with:
-          tool: just@1.60.0,betamax@0.4.2
+          tool: just@1.60.0,betamax@0.6.0
       - run: just media
       - name: Upload versioned assets
         env:

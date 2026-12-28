@@ -4,76 +4,86 @@ description: A navigable unified and split diff widget for Ratatui.
 template: splash
 hero:
   tagline: >-
-    A navigable unified and split diff widget for Ratatui. Show text comparisons or Git patches with
-    line numbers, word highlights, folding, search, and source-accurate selection.
+    A diff widget for Ratatui. Show Git patches, jj changes, or text comparisons with syntax colors,
+    word highlights, folding, search, and exact copying.
   actions:
     - text: Get started
       link: /ratatui-diff/getting-started/
-      icon: right-arrow
     - text: API reference
       link: https://docs.rs/ratatui-diff
-      icon: external
-      variant: minimal
+      variant: secondary
     - text: GitHub
       link: https://github.com/joshka/ratatui-diff
-      icon: github
-      variant: minimal
+      variant: secondary
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import Feature from '../../components/Feature.astro';
 
 <figure class="hero-shot">
   <img
-    src="/ratatui-diff/assets/split.png"
-    width="1458"
-    height="352"
-    alt="Split view of a Rust change: the old timeout and retry count on the left, their replacements and an added backoff line on the right, with changed words emphasized."
+    src="/ratatui-diff/assets/hero.png"
+    width="1358"
+    height="572"
+    alt="Unified view of a Rust change with syntax colors. A grey title bar shows the path src/queue.rs and +6 −6. Removed and added rows are tinted red and green, with only the changed words highlighted."
   />
 </figure>
 
-```toml
-[dependencies]
-ratatui-diff = "0.2"
+```sh
+cargo add ratatui-diff
 ```
 
-<CardGrid>
-  <Card title="Any input" icon="document">
-    Compare two strings, parse unified or multi-file Git patches, or supply structured files and
-    hunks. See [Choose an input](./guides/inputs/).
-  </Card>
-  <Card title="Unified or split" icon="seti:image">
-    Switch layouts without losing your place. Wrap long lines, show whitespace, hide numbers, and
-    choose a theme. See [Appearance](./guides/appearance/).
-  </Card>
-  <Card title="Built for review" icon="magnifier">
-    Jump by hunk or file, search source, fold files and unchanged context, and keep the current file
-    header visible. See [Navigation](./guides/navigation/) and [Folding](./guides/folding/).
-  </Card>
-  <Card title="Exact source" icon="pencil">
-    Selection copies the original bytes, never gutters or padding. Hit-testing maps terminal cells
-    back to file, side, line, and byte. See [Selection](./guides/selection/).
-  </Card>
-  <Card title="Optional syntax colors" icon="seti:rust">
-    Enable the `syntax` feature for bundled grammars and themes, composed underneath diff styling.
-    See [Syntax colors](./guides/syntax/).
-  </Card>
-  <Card title="You own the app" icon="setting">
-    Rendering depends only on `ratatui-core`. Your application keeps terminal setup, key bindings,
-    files, and repository access.
-  </Card>
-</CardGrid>
+<div class="features not-content">
+  <Feature title="Inputs" links={[['Choose an input', '/ratatui-diff/guides/inputs/']]}>
+    Two strings, a Git or jj patch, or hunks you built yourself.
+  </Feature>
+  <Feature title="Layouts" links={[['Appearance', '/ratatui-diff/guides/appearance/']]}>
+    Unified, inline, or split. Switching keeps your scroll position.
+  </Feature>
+  <Feature
+    title="Navigation"
+    links={[
+      ['Scroll and search', '/ratatui-diff/guides/navigation/'],
+      ['Folding', '/ratatui-diff/guides/folding/'],
+    ]}
+  >
+    Jump by hunk or file, search, and fold files or unchanged lines.
+  </Feature>
+  <Feature title="Copying" links={[['Selection', '/ratatui-diff/guides/selection/']]}>
+    Copies the original text, without line numbers or padding.
+  </Feature>
+  <Feature title="Syntax colors" links={[['Enable them', '/ratatui-diff/guides/syntax/']]}>
+    Optional, with bundled languages and themes.
+  </Feature>
+  <Feature
+    title="Themes"
+    links={[
+      ['Customize a theme', '/ratatui-diff/guides/appearance/#customize-a-theme'],
+    ]}
+  >
+    Four built in, and you can change any color.
+  </Feature>
+</div>
 
-## See it move
+## Demo
 
-The bundled viewer example cycles through unified view, split view, and visible whitespace. Run it
-with `cargo run --example viewer`.
+One change in unified view, with inline changes, side by side, and then searched for `job`:
 
 <figure>
   <img
-    src="/ratatui-diff/assets/viewer.gif"
-    width="1440"
-    height="720"
+    src="/ratatui-diff/assets/tour.gif"
+    width="1332"
+    height="756"
     loading="lazy"
-    alt="Animated capture of the example viewer switching from unified view to split view and then turning on whitespace markers."
+    alt="Animated capture of the example viewer: unified view, then edited lines combined into one row, then split view, then a search that steps through its matches."
   />
 </figure>
+
+Try it yourself from a clone of the repository:
+
+```sh
+cargo run --example viewer --features syntax -- \
+  --fixture review --aardvark-ink --syntax Coldark-Dark --syntax-contrast
+```
+
+Press `l` for inline changes, `s` for split view, and `/` to search. The
+[viewer page](./reference/viewer/) lists every key.

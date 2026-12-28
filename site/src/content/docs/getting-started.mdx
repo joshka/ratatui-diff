@@ -16,12 +16,11 @@ terminal, the event loop, key bindings, and where the source text comes from.
 cargo add ratatui ratatui-diff
 ```
 
-`ratatui-diff` 0.1 works with Ratatui 0.30, which re-exports the `ratatui-core` 0.1 types the widget
+`ratatui-diff` 0.2 works with Ratatui 0.30, which re-exports the `ratatui-core` 0.1 types the widget
 uses, and needs Rust 1.98 or later. The examples import Ratatui's re-exports, such as
 `ratatui::buffer` and `ratatui::crossterm`, so these two crates are all they need. Rendering depends
-only on `ratatui-core`, so the widget works with any Ratatui backend. The optional `syntax` feature
-adds
-[syntax colors](../guides/syntax/).
+only on `ratatui-core`, so the widget works with any Ratatui backend. The optional `syntax` and
+`syntax-fancy` features add [syntax colors](../guides/syntax/).
 
 ## The three pieces
 
