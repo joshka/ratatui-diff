@@ -131,8 +131,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      BETAMAX_VERSION: 0.1.22
-      BETAMAX_REVISION: 5650cb1ebcf7251b34ee9e9f70bfe7bb3f3242b2
+      BETAMAX_VERSION: 0.6.0
+      BETAMAX_REVISION: 674754917adb4cf7bcfe65e9c59c811b4e3d7009
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -142,9 +142,9 @@ jobs:
       - name: Install the published Betamax binary
         run: |
           curl --fail --location --retry 3 \
-            https://github.com/joshka/betamax/releases/download/betamax-v0.1.22/betamax-0.1.22-x86_64-unknown-linux-gnu.tgz \
+            https://github.com/joshka/betamax/releases/download/betamax-v0.6.0/betamax-0.6.0-x86_64-unknown-linux-gnu.tgz \
             --output "$RUNNER_TEMP/betamax.tgz"
-          echo '497c0bbf6da724e90be49e48ade317d99567e4b03e4e86f03c0dac691ec6358f  '"$RUNNER_TEMP/betamax.tgz" | sha256sum --check
+          echo 'faed79e438d485ebd808733972c482769911fe59708738ff71a4ff7ad9e47328  '"$RUNNER_TEMP/betamax.tgz" | sha256sum --check
           mkdir "$RUNNER_TEMP/betamax"
           tar --extract --gzip --file "$RUNNER_TEMP/betamax.tgz" --directory "$RUNNER_TEMP/betamax"
           echo "BETAMAX=$RUNNER_TEMP/betamax/betamax" >> "$GITHUB_ENV"
@@ -158,8 +158,8 @@ jobs:
         env:
           BETAMAX_FAILURE_DIR: media/terminal-ux/sticky/failures
         with:
-          version: 0.1.22
-          sha256: 497c0bbf6da724e90be49e48ade317d99567e4b03e4e86f03c0dac691ec6358f
+          version: 0.6.0
+          sha256: faed79e438d485ebd808733972c482769911fe59708738ff71a4ff7ad9e47328
           tapes: examples/terminal-ux-sticky.tape
           formats: png
           extra-outputs: media/terminal-ux/sticky/*.png

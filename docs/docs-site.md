@@ -12,7 +12,7 @@ just site       # capture screenshots, run site snippets, check and build site/d
 just site-dev   # live-reload server at http://localhost:4321/ratatui-diff/
 ```
 
-`just site` needs Betamax 0.1.22, JetBrains Mono, Node 24, and pnpm 11 (the `packageManager` pin in
+`just site` needs Betamax 0.6.0, JetBrains Mono, Node 24, and pnpm 11 (the `packageManager` pin in
 `site/package.json`). Run `just site-media` once before `just site-dev` so pages have images.
 
 ## Hosting
@@ -27,14 +27,20 @@ the `www.joshka.net` custom domain, so project sites are served beneath it at `/
 Starlight does not prefix the base onto Markdown URLs, so page images use absolute
 `/ratatui-diff/assets/...` paths and internal links are relative to the page's trailing-slash route.
 
+## Look
+
+The site shares its look with <https://www.joshka.net/>: the Aardvark Deep page color, solid slate
+panels, blue links, Fira Code headings, and Fira Sans text. `site/src/styles/custom.css` holds the
+colors, and `site/src/themes/aardvark-ink.json` colors the code blocks. Use solid panels without
+decorative icons or per-card colors.
+
 ## Screenshots
 
 Generated images are never committed. `scripts/site-media.py` builds the viewer and minimal examples
 (with the `syntax` feature), replays the tapes listed in its `TAPES`, and copies the outputs named
 in `FIGURES` into ignored `site/public/assets/`. Each figure therefore matches the code at the built
-revision. Sticky-header comparisons are reviewed evidence from an earlier revision pair and are read
-from Git LFS; the script smudges their pointers directly into the output so a jj working copy never
-snapshots raw image bytes over a pointer.
+revision, and a change to the look reaches the site on the next deploy. Don't stage images from an
+earlier revision: they keep the old look.
 
 To add a figure, write or reuse a tape in `examples/`, add it to `TAPES` and its output to
 `FIGURES`, and reference `/ratatui-diff/assets/<name>`. Describe the visible option and result in

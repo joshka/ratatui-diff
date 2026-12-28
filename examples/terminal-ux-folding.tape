@@ -1,7 +1,8 @@
 # Integration scenario: requires the viewer's context fixture and e/z folding controls.
 Output media/terminal-ux/folding-interaction-20261009.gif
+Set Preset Bare
 Set Shell "bash --noprofile --norc"
-Set Width 1100
+Set Columns 70
 Set Height 660
 Set FontSize 22
 Set FontFamily "JetBrains Mono"

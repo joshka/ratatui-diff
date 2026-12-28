@@ -1,5 +1,6 @@
 # Even-width regression: right-row background fills the spare padding cell.
 # Pinned from the Ghostty Aardvark Ink palette; RGB diff colors are selected separately.
+Set Preset Bare
 Set Width 1444
 Set Height 352
 Set Padding 22

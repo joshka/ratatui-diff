@@ -16,8 +16,9 @@ pub(super) fn load(name: &str) -> Result<DiffDocument, Box<dyn Error>> {
         "multi-file" => multi_file(),
         "patch" => Ok(DiffDocument::parse(include_str!("../fixtures/show.patch"))?),
         "jj" => Ok(DiffDocument::parse(include_str!("../fixtures/jj.patch"))?),
+        "review" => review(),
         _ => Err(format!(
-            "unknown fixture: {name}; choose showcase, context, files, alignment, unicode, unicode-text, whitespace, multi-file, patch, jj, or syntax"
+            "unknown fixture: {name}; choose showcase, context, files, alignment, unicode, unicode-text, whitespace, multi-file, patch, jj, review, or syntax"
         )
         .into()),
     }
@@ -38,6 +39,20 @@ fn syntax() -> Result<DiffDocument, Box<dyn Error>> {
         new,
         usize::MAX,
     )])?)
+}
+
+/// The jj change as a host might present it, without Git's header lines or hunk headings.
+fn review() -> Result<DiffDocument, Box<dyn Error>> {
+    let mut files = DiffDocument::parse(include_str!("../fixtures/jj.patch"))?
+        .files()
+        .to_vec();
+    for file in &mut files {
+        file.metadata.clear();
+        for hunk in &mut file.hunks {
+            hunk.heading = None;
+        }
+    }
+    Ok(DiffDocument::new(files)?)
 }
 
 fn alignment() -> Result<DiffDocument, Box<dyn Error>> {

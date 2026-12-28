@@ -8,7 +8,6 @@ on:
       - site/**
       - src/**
       - examples/**
-      - docs/assets/**
       - scripts/capture*.py
       - scripts/site-media.py
       - scripts/check-site-snippets.py
@@ -32,7 +31,6 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          lfs: true
       - run: rustup toolchain install stable --profile minimal
       - name: Install the published Betamax binary and capture font
         run: |
@@ -40,9 +38,9 @@ jobs:
           # Noto CJK supplies glyphs for the Unicode fixtures that JetBrains Mono lacks.
           sudo apt-get install --yes fonts-jetbrains-mono fonts-noto-cjk
           curl --fail --location --retry 3 \
-            https://github.com/joshka/betamax/releases/download/betamax-v0.1.22/betamax-0.1.22-x86_64-unknown-linux-gnu.tgz \
+            https://github.com/joshka/betamax/releases/download/betamax-v0.6.0/betamax-0.6.0-x86_64-unknown-linux-gnu.tgz \
             --output "$RUNNER_TEMP/betamax.tgz"
-          echo '497c0bbf6da724e90be49e48ade317d99567e4b03e4e86f03c0dac691ec6358f  '"$RUNNER_TEMP/betamax.tgz" | sha256sum --check
+          echo 'faed79e438d485ebd808733972c482769911fe59708738ff71a4ff7ad9e47328  '"$RUNNER_TEMP/betamax.tgz" | sha256sum --check
           mkdir "$RUNNER_TEMP/betamax"
           tar --extract --gzip --file "$RUNNER_TEMP/betamax.tgz" --directory "$RUNNER_TEMP/betamax"
           echo "$RUNNER_TEMP/betamax" >> "$GITHUB_PATH"

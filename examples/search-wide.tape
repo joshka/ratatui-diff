@@ -1,6 +1,7 @@
 # Exercise clipping, wrapping, scrolling, mode changes, and theme reset at a narrow width.
 # Pinned from the Ghostty Aardvark Ink palette; RGB diff colors are selected separately.
-Set Width 1458
+Set Preset Bare
+Set Columns 101
 Set Height 352
 Set Padding 22
 Set FontSize 22

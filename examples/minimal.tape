@@ -1,5 +1,6 @@
 # Getting-started capture for examples/minimal.rs, in unified then split view.
-Set Width 1458
+Set Preset Bare
+Set Columns 101
 Set Height 198
 Set Padding 22
 Set FontSize 22

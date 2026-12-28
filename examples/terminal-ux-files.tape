@@ -1,5 +1,6 @@
 # File controls complement retained-context controls; all coordinates are terminal cells.
 Output media/terminal-ux/file-folding-interaction-20261009.gif
+Set Preset Bare
 Set Shell "bash --noprofile --norc"
 Set Width 1340
 Set Height 680

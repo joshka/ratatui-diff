@@ -29,7 +29,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     if arguments.as_slice() == ["--help"] {
         println!(
-            "usage: viewer [--fixture NAME] [--aardvark-ink | --capture VARIANT | --measure VARIANT COLUMNS]\n\nUse --sticky-headers to keep the current file header visible.\n\nFixtures: showcase (default), context, files, alignment, unicode, unicode-text, whitespace, multi-file, patch, jj, syntax\nCapture variants: unified, inline, split, wrapped, whitespace, lines-only, no-numbers, mono"
+            "usage: viewer [--fixture NAME] [--aardvark-ink | --capture VARIANT | --measure VARIANT COLUMNS]\n\nUse --sticky-headers to keep the current file header visible.\n\nFixtures: showcase (default), context, files, alignment, unicode, unicode-text, whitespace, multi-file, patch, jj, review, syntax\nCapture variants: unified, palette, inline, split, wrapped, whitespace, lines-only, no-numbers, mono"
         );
         #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
         println!("Syntax: --syntax THEME [--syntax-contrast], --syntax-licenses; h toggles prepared syntax.
@@ -153,7 +153,7 @@ fn prepare_syntax(
         .filter(|(_, file)| !file.hunks.is_empty())
         .map(|(file, _)| FileSyntax {
             file,
-            language: if fixture == "showcase" || fixture == "syntax" {
+            language: if matches!(fixture, "showcase" | "syntax" | "jj" | "review") {
                 "rs"
             } else {
                 "txt"
@@ -194,6 +194,7 @@ fn capture_widget<'a>(
             .wrap(true),
         "context-wrapped" => split.context_lines(Some(3)).wrap(true),
         "unified" => widget,
+        "palette" => widget.theme(DiffTheme::dark()),
         "inline" => widget.inline_changes(true),
         "inline-mono" => widget.inline_changes(true).theme(DiffTheme::monochrome()),
         "inline-palette" => widget.inline_changes(true).theme(DiffTheme::dark()),

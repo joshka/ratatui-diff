@@ -1,5 +1,6 @@
 # Adapted from Betamax PR173 at 9a7a34597ae08f428b8363269571325e87d0984f.
 # Unicode selection must retain source newlines while display lines wrap.
+Set Preset Bare
 Set Shell "bash"
 Set Width 1340
 Set Height 680

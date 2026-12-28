@@ -10,7 +10,7 @@ before authorizing publication.
 The `CI / required` aggregate fails unless formatting, Linux/Windows/MSRV tests, stable/beta Clippy,
 documentation/package checks, policy checks, semver checks, and terminal acceptance all succeed.
 macOS tests are [optional](github-actions.md#how-ci-gates-merges). Tests include all features, doc
-tests, and default-disabled builds. Terminal acceptance downloads Betamax 0.1.22 with a verified
+tests, and default-disabled builds. Terminal acceptance downloads Betamax 0.6.0 with a verified
 digest, runs the viewer scenarios, rebuilds with `syntax`, and runs its interaction tape. Failure
 diagnostics upload with `always()`. See [testing](testing.md).
 
@@ -49,15 +49,16 @@ publishing credentials. An authenticated crates.io owner must verify the publish
 
 ## Release media
 
-README uses reviewed static screenshots so readers control their pace. Bootstrap media lives in the
-separate `media-v1` release. Run `just media`, inspect the captioned unified/split/whitespace PNG
-images and optional GIF, then upload ignored outputs as release assets. Update README's fixed
-release URLs only after assets exist. Keep tapes and original textual fixtures tracked.
+README shows static screenshots so readers control their pace. They are the documentation site's
+figures at `https://www.joshka.net/ratatui-diff/assets/`, so they match the current look without a
+README change. Published crates link to the same URLs: don't rename or remove `hero.png`,
+`inline-syntax.png`, `split.png`, or `tour.gif`. The older `media-v1` release stays for the README
+of crates published before this change. Keep tapes and original textual fixtures tracked.
 
 Subsequent releases call the media workflow with release-plz's tag, check out that tag, generate
 media, and upload it there. Capture failure leaves a published crate intact; repair by rerunning the
 media workflow for the existing tag. Pin Betamax, theme, dimensions, and deterministic inputs. The
-README capture uses 1440×720 pixels, 22-pixel JetBrains Mono, and Aardvark Ink. The optional GIF
+release capture uses 1440×720 pixels, 22-pixel JetBrains Mono, and Aardvark Ink. The optional GIF
 holds each view for five seconds and hides transitions; captions explain features independently of
 key bindings.
 

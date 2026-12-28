@@ -1,0 +1,17 @@
+---
+interface Props {
+  title: string;
+  /** Guide pages to read next, as [label, href]. */
+  links: [string, string][];
+}
+
+const { title, links } = Astro.props;
+---
+
+<section class="feature">
+  <h3>{title}</h3>
+  <div class="feature-text"><slot /></div>
+  <p class="feature-links">
+    {links.map(([label, href]) => <a href={href}>{label}</a>)}
+  </p>
+</section>

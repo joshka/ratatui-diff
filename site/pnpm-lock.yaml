@@ -22,6 +22,12 @@ importers:
       '@astrojs/starlight':
         specifier: 0.43.4
         version: 0.43.4(astro@7.5.3(@types/node@24.19.2)(yaml@2.9.1))(typescript@6.0.3)
+      '@fontsource-variable/fira-code':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/fira-sans':
+        specifier: 6.0.1
+        version: 6.0.1
       astro:
         specifier: 7.5.3
         version: 7.5.3(@types/node@24.19.2)(yaml@2.9.1)
@@ -376,6 +382,12 @@ packages:
 
   '@expressive-code/plugin-text-markers@0.44.2':
     resolution: {integrity: sha512-SNI7EgUSiADqbqUzzMbj1ZeC/r2pa5eg3KyFOGAd3a7EsIA4qzjXQLp+ODWQtHVDKFCdGs4J3ovSJUqvKIK96g==}
+
+  '@fontsource-variable/fira-code@6.0.0':
+    resolution: {integrity: sha512-6yS7zdMQs6fr6b9WijMYj0nm2c0T9diKzkVU+7L2xfdfcqHp31IE2tnjU2Tqu1fK84WUYFs9xDQ/tTWH//tKsA==}
+
+  '@fontsource/fira-sans@6.0.1':
+    resolution: {integrity: sha512-HVo60cF+qqGHPkOq4qKsRaDlg0Glg7YTQVLmZd9s75qZiOQjArf/BdOrt/Er7q1ZPlAGXsTKFXNV4NAzVCGgdQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2454,6 +2466,10 @@ snapshots:
   '@expressive-code/plugin-text-markers@0.44.2':
     dependencies:
       '@expressive-code/core': 0.44.2
+
+  '@fontsource-variable/fira-code@6.0.0': {}
+
+  '@fontsource/fira-sans@6.0.1': {}
 
   '@img/colour@1.1.0':
     optional: true

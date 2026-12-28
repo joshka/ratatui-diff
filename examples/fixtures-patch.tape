@@ -1,4 +1,5 @@
 # Parsed `git show` output: file headers name repository paths.
+Set Preset Bare
 Set Width 1100
 Set Height 660
 Set Padding 22

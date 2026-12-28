@@ -92,8 +92,9 @@ resets both.
 
 ## Change totals
 
-File headers show insertion and deletion counts in the theme's colors. Monochrome keeps the `+` and
-`−` signs. Pin a document-wide summary above the scrollable rows with `show_stats(true)`:
+Each file's title bar shows its insertion and deletion counts, with a small meter of their
+proportions. Monochrome keeps the signed counts and drops the meter. Pin a document-wide summary
+above the scrollable rows with `show_stats(true)`:
 
 ```rust
 use ratatui_diff::{Diff, DiffDocument};
@@ -121,13 +122,13 @@ let diff = Diff::new(&document)
     .show_stats(true);
 ```
 
-After scrolling eight rows with the default configuration, the path is gone:
+By default, scrolling eight rows down leaves nothing to say which file this is:
 
-![Before: after scrolling, the source has no visible file header.](/ratatui-diff/assets/sticky-before.png)
+![Without sticky headers, the scrolled source has no file title above it.](/ratatui-diff/assets/sticky-off.png)
 
 With sticky headers, the same scroll keeps `src/routes.txt` and its counts at the top:
 
-![After: the path and colored counts remain visible above the scrolled source.](/ratatui-diff/assets/sticky-after.png)
+![With sticky headers, the title bar with the path and counts stays above the scrolled source.](/ratatui-diff/assets/sticky-on.png)
 
 In split view, one header spans both panes:
 
@@ -138,8 +139,8 @@ and still returns `HitTest::FileHeader`, so your fold toggle keeps working. It's
 doesn't rebuild layout.
 
 <details class="gif">
-<summary>Play the before/after comparison (animated, 1.2 MB)</summary>
+<summary>Play scrolling from one file into the next (animated, 0.9 MB)</summary>
 
-<img src="/ratatui-diff/assets/sticky-comparison.gif" width="1340" height="680" loading="lazy" alt="Animated comparison replaying the same scroll and split-view switch with sticky headers off and on." />
+<img src="/ratatui-diff/assets/sticky-scroll.gif" width="1240" height="594" loading="lazy" alt="Animated capture of scrolling through a file with its title bar pinned, until the next file's title bar replaces it." />
 
 </details>

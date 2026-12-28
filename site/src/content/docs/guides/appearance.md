@@ -6,7 +6,7 @@ description: Choose unified or split view, wrapping, whitespace, line numbers, a
 Every option on this page is a method on `Diff`, so you can change it from one frame to the next.
 The viewport stays anchored to the nearest source line when layout changes.
 
-All screenshots render the same change to a client's retry settings, using
+Unless noted, screenshots render the same change to a client's retry settings, using
 `DiffTheme::aardvark_ink()` at 101 columns (49 for the narrow examples). They capture the widget
 alone, without any application chrome.
 
@@ -21,11 +21,25 @@ alone, without any application chrome.
 | Word highlights | Shown      | `.word_highlights(false)` |
 | Theme           | `dark()`   | `.theme(DiffTheme::…)`    |
 
+## How a file is drawn
+
+![A unified diff: a title bar with the path and change counts, tinted line numbers, and a separator line running down beside the source.](/ratatui-diff/assets/unified.png)
+
+- **Title bar:** the path, with its directory dimmed, then the added and removed line counts and a
+  small meter of their proportions. The arrow shows whether the file is [folded](../folding/).
+- **Line numbers:** old and new numbers, tinted on changed rows, with a colored bar at the left
+  edge.
+- **Separator:** one line down from the title bar, beside the numbers in unified view and between
+  the panes in split view.
+- **Gap rows:** one quiet row, such as `⋯ 30 unchanged lines`, wherever lines are left out. These
+  replace the `@@` rows of a patch.
+
+This frame is always drawn. You can restyle [each part of it](#customize-a-theme).
+
 ## Unified or split
 
 Unified view gives each line the full width, which suits narrow hosts and changes that read top to
-bottom. Old and new line numbers sit in separate columns, and `-` and `+` mark each side. Lines the
-input left out appear as one quiet row, such as `⋯ 30 unchanged lines`.
+bottom. Old and new line numbers sit in separate columns, and `-` and `+` mark each side.
 
 ```rust
 use ratatui_diff::{Diff, DiffDocument, DiffTheme, ViewMode};
@@ -35,8 +49,6 @@ let diff = Diff::new(&document)
     .theme(DiffTheme::aardvark_ink())
     .mode(ViewMode::Unified);
 ```
-
-![Unified view shows the removed retry settings immediately before their replacements.](/ratatui-diff/assets/unified.png)
 
 Split view keeps old and new source side by side, so it marks changes with an edge bar instead of
 `-` and `+`. Darker blank rows keep changes of different lengths aligned. Replacements pair lines by
@@ -65,6 +77,10 @@ let diff = Diff::new(&document)
 ```
 
 ![Inline changes combine each edited setting into one row holding the removed and added values.](/ratatui-diff/assets/inline.png)
+
+It works with [syntax colors](../syntax/) too. This is a different change, with both on:
+
+![A Rust change with syntax colors and inline changes: u32 and u64 sit side by side on one row, and a new parameter is highlighted inside its function signature.](/ratatui-diff/assets/inline-syntax.png)
 
 A combined line has both line numbers and a `~` marker. Lines are combined when they share some text
 and switch between removed and added words at most three times, as in jj. Heavier edits keep
@@ -162,6 +178,11 @@ Each `DiffTheme` style can be customized independently, starting from one of fou
 `aardvark_ink()` needs truecolor support and also sets the widget background. Its source text,
 headers, markers, and changed words keep at least 4.5:1 contrast against their row backgrounds.
 
+The default, `dark()`, takes its red, green, and cyan from the terminal, so it follows the user's
+color scheme. It has no row backgrounds:
+
+![The default dark theme: red and green text on the terminal's own background, with grey behind changed words.](/ratatui-diff/assets/theme-dark.png)
+
 Monochrome keeps the edge bar, `+` and `-` in unified view, and underlines for changed words, so the
 diff stays readable with no color at all:
 
@@ -174,6 +195,38 @@ let diff = Diff::new(&document)
 ```
 
 ![Monochrome uses markers and underlines to preserve change information.](/ratatui-diff/assets/mono.png)
+
+### Customize a theme
+
+`DiffTheme` is a plain struct of Ratatui `Style`s, so you can match your application's colors. Start
+from a preset and change only what you need. This gives `dark()` green and red backgrounds behind
+changed words:
+
+```rust
+use ratatui::style::{Color, Style};
+
+let theme = DiffTheme {
+    insert_word: Style::new().bg(Color::Rgb(23, 85, 50)),
+    delete_word: Style::new().bg(Color::Rgb(101, 26, 43)),
+    ..DiffTheme::dark()
+};
+let diff = Diff::new(&document).theme(theme);
+```
+
+| Fields                                      | Style                                              |
+| ------------------------------------------- | -------------------------------------------------- |
+| `context`, `insert`, `delete`               | Unchanged, added, and removed rows                 |
+| `insert_word`, `delete_word`                | Changed words, on top of the row style             |
+| `gutter`, `insert_gutter`, `delete_gutter`  | Line numbers                                       |
+| `title`                                     | The title bar above each file                      |
+| `gap`                                       | Rows standing in for unchanged lines               |
+| `separator`                                 | The line beside the numbers or between split panes |
+| `empty`                                     | The blank side of a split row                      |
+| `header`                                    | Git header lines and the totals row                |
+| `search_match`, `search_active`             | Search matches                                     |
+
+End with `..` and a preset, as above, so that your code still compiles when a release adds a field.
+Set the selection's style separately, with `Diff::selection_style`.
 
 Switching themes or toggling word highlights doesn't rebuild layout, so it is cheap to do every
 frame.

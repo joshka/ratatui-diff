@@ -1,4 +1,5 @@
 # Split, wrapped search: Enter must reveal a match beside a longer wrapped partner line.
+Set Preset Bare
 Set Width 1100
 Set Height 330
 Set Padding 22

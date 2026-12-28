@@ -1,4 +1,5 @@
 Output media/hit-after-02.gif
+Set Preset Bare
 Set Width 1440
 Set Height 720
 Set FontSize 22
