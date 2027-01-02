@@ -22,7 +22,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'ratatui-diff',
-      description: 'A navigable unified and split diff widget for Ratatui.',
+      description: 'A diff widget for Ratatui, with unified, inline, and split views.',
       customCss: [
         '@fontsource/fira-sans/latin-400.css',
         '@fontsource/fira-sans/latin-400-italic.css',

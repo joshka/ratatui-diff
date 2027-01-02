@@ -4,7 +4,7 @@ description: Choose unified or split view, wrapping, whitespace, line numbers, a
 ---
 
 Every option on this page is a method on `Diff`, so you can change it from one frame to the next.
-The viewport stays anchored to the nearest source line when layout changes.
+When the layout changes, you keep your place in the source.
 
 Unless noted, screenshots render the same change to a client's retry settings, using
 `DiffTheme::aardvark_ink()` at 101 columns (49 for the narrow examples). They capture the widget
@@ -38,7 +38,7 @@ This frame is always drawn. You can restyle [each part of it](#customize-a-theme
 
 ## Unified or split
 
-Unified view gives each line the full width, which suits narrow hosts and changes that read top to
+Unified view gives each line the full width, which suits narrow panes and changes that read top to
 bottom. Old and new line numbers sit in separate columns, and `-` and `+` mark each side.
 
 ```rust
@@ -51,8 +51,8 @@ let diff = Diff::new(&document)
 ```
 
 Split view keeps old and new source side by side, so it marks changes with an edge bar instead of
-`-` and `+`. Darker blank rows keep changes of different lengths aligned. Replacements pair lines by
-similarity within bounds, preserving source order; moved code is not detected.
+`-` and `+`. Darker blank rows keep changes of different lengths aligned. Similar old and new lines
+are paired, in source order. Code that moved shows as removed and added.
 
 ```rust
 let diff = Diff::new(&document)
@@ -62,8 +62,8 @@ let diff = Diff::new(&document)
 
 ![Split view aligns the changed timeout and retry count; the added backoff line has no old counterpart.](/ratatui-diff/assets/split.png)
 
-The widget never switches modes on its own. If your host wants a breakpoint, pick the mode from the
-area width before rendering.
+The widget never switches modes on its own. To use split view only when there's room, choose the
+mode from the area width before rendering.
 
 ## Inline changes
 
@@ -114,8 +114,8 @@ let diff = Diff::new(&document)
 
 ![With word highlights disabled, additions and deletions keep their row colors and markers.](/ratatui-diff/assets/lines-only.png)
 
-Hiding line numbers recovers space for source. One `+` or `-` per line remains in both views, so the
-change is still visible without relying on color.
+Hiding line numbers leaves more room for source. One `+` or `-` per line remains in both views, so
+the change is still visible without relying on color.
 
 ```rust
 let diff = Diff::new(&document)
@@ -166,14 +166,14 @@ Wrapping respects grapheme clusters and wide characters, including CJK text and 
 
 ## Themes
 
-Each `DiffTheme` style can be customized independently, starting from one of four presets:
+There are four built-in themes:
 
 | Preset           | Colors                                       | Use it when                                 |
 | ---------------- | -------------------------------------------- | ------------------------------------------- |
-| `dark()`         | Terminal palette (ANSI)                      | Respecting the user's dark terminal palette |
-| `light()`        | RGB text over terminal palette roles         | Running in a light terminal                 |
-| `aardvark_ink()` | Explicit RGB foregrounds and backgrounds     | You want fixed colors on a dark surface     |
-| `monochrome()`   | None; markers, bold, and underline only      | Color is unavailable or unwanted            |
+| `dark()`         | Terminal palette (ANSI)                      | You want to follow the user's terminal      |
+| `light()`        | RGB, with pale backgrounds for changed words | The terminal has a light background         |
+| `aardvark_ink()` | Explicit RGB foregrounds and backgrounds     | You want the same dark colors everywhere    |
+| `monochrome()`   | None; markers, bold, and underline only      | The terminal has no color, or you want none |
 
 `aardvark_ink()` needs truecolor support and also sets the widget background. Its source text,
 headers, markers, and changed words keep at least 4.5:1 contrast against their row backgrounds.
@@ -234,4 +234,4 @@ frame.
 ## Margins
 
 The widget fills the area you give it. To add padding or room for controls, render it into a smaller
-`Rect` from your own layout. Each source line always occupies one terminal row per displayed line.
+`Rect` from your own layout.

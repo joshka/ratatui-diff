@@ -1,10 +1,10 @@
 ---
 title: Interactive viewer
-description: Run the bundled example host and explore every feature from the keyboard and mouse.
+description: Run the example application and try each feature with the keyboard and mouse.
 ---
 
 [`examples/viewer.rs`](https://github.com/joshka/ratatui-diff/blob/main/examples/viewer.rs) is a
-complete host application: terminal setup and restoration, an event loop, key bindings, mouse
+complete application: terminal setup and restoration, an event loop, key bindings, mouse
 hit-testing, search input, selection with a copy preview, and file and context folding. Every
 screenshot on this site comes from it or from
 [`examples/minimal.rs`](https://github.com/joshka/ratatui-diff/blob/main/examples/minimal.rs).

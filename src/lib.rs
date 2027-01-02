@@ -1,16 +1,18 @@
-//! A navigable unified and split diff widget for Ratatui.
+//! A diff widget for Ratatui.
 //!
-//! Display text comparisons or Git patches with line numbers, word highlights, and keyboard-driven
-//! navigation. Your application supplies terminal setup, key bindings, and input data. Rendering
-//! depends only on `ratatui-core`.
+//! It shows Git patches or two versions of a text in unified or split view, with line numbers, word
+//! highlights, folding, search, and selection. Your application sets up the terminal, handles keys,
+//! and supplies the text.
 //!
-//! Add it beside Ratatui 0.30, which re-exports the `ratatui-core` 0.1 types this crate uses, with
-//! `cargo add ratatui ratatui-diff`. The minimum supported Rust version is 1.98.
+//! Install it with `cargo add ratatui ratatui-diff`. It works with Ratatui 0.30 and needs Rust 1.98
+//! or later. The widget itself depends only on `ratatui-core` 0.1, so it works with any Ratatui
+//! backend.
 //!
 //! # Render in a Ratatui application
 //!
-//! Prepare a [`DiffDocument`] once and keep a [`DiffState`] between frames to retain the viewport
-//! and cached layout. Build a [`Diff`] in the draw closure to select presentation options:
+//! Create a [`DiffDocument`] once. Keep a [`DiffState`] between frames, because it holds the scroll
+//! position and cached layout. Build a [`Diff`] each time you draw, and set its display options
+//! there:
 //!
 //! ```no_run
 //! use ratatui_diff::{Diff, DiffDocument, DiffState, ViewMode};
@@ -29,20 +31,20 @@
 //! # Ok::<(), std::io::Error>(())
 //! ```
 //!
-//! [`ratatui::run`] sets up a Crossterm terminal and restores it when the closure returns. The draw
-//! closure works with any Ratatui backend. The [interactive viewer] includes key bindings and an
-//! event loop.
+//! [`ratatui::run`] sets up a Crossterm terminal and restores it when the closure returns. For a
+//! complete program with key bindings and an event loop, see the [interactive viewer].
 //!
 //! [`ratatui::run`]: https://docs.rs/ratatui/latest/ratatui/fn.run.html
 //! [interactive viewer]: https://github.com/joshka/ratatui-diff/blob/main/examples/viewer.rs
 //!
 //! # Choose an input
 //!
-//! - [`DiffDocument::from_text`] compares old/new UTF-8 source with three context lines.
-//! - [`DiffDocument::compare`] selects the number of context lines when generating hunks.
-//! - [`DiffDocument::parse`] reads unified or multi-file Git patches; errors include byte offsets
-//!   when available.
-//! - [`DiffDocument::new`] validates caller-provided files, hunks, lines, and highlight ranges.
+//! - [`DiffDocument::from_text`] compares two strings and keeps three lines of context.
+//! - [`DiffDocument::compare`] does the same with the number of context lines you choose.
+//! - [`DiffDocument::parse`] reads a unified diff or a Git patch with any number of files. Errors
+//!   include the byte offset when it is known.
+//! - [`DiffDocument::new`] takes files, hunks, lines, and highlights you built yourself, and checks
+//!   them.
 //!
 //! ```
 //! use ratatui_diff::DiffDocument;
@@ -53,16 +55,15 @@
 //! # Ok::<(), ratatui_diff::DiffError>(())
 //! ```
 //!
-//! A patch displays only its supplied changes and context. Binary changes appear as
-//! summaries. Context and combined merge diffs are rejected. Source content retains CRLF and
-//! final-newline differences; control characters are displayed as visible text.
+//! A patch can show only the lines it contains. Binary files appear as a one-line summary. Context
+//! diffs (`diff -c`) and combined merge diffs are rejected. Differences in CRLF line endings and
+//! final newlines are kept, and control characters are shown as visible text.
 //!
 //! # Configure appearance
 //!
-//! The defaults are unified view, visible line numbers and word highlights, no wrapping or
-//! whitespace markers, four-cell tab stops, and the dark theme. Split replacements use bounded
-//! similarity anchors and pad unmatched lines; unanchored gaps and large runs pair in source order.
-//! Each [`DiffTheme`] style can be customized independently.
+//! By default you get unified view in the dark theme, with line numbers, word highlights, and tab
+//! stops every four cells. Wrapping and whitespace markers are off. You can change any style in a
+//! [`DiffTheme`].
 //!
 //! ```
 //! use ratatui_diff::{Diff, DiffDocument, DiffTheme, ViewMode};
@@ -76,24 +77,22 @@
 //!     .tab_width(4);
 //! ```
 //!
-//! Wrapped split rows use the taller side's height. Without wrapping, horizontal scrolling is
-//! synchronized across panes. Graphemes are never split at viewport edges. Disable inline
-//! highlights with [`Diff::word_highlights`] when whole-line styling is sufficient.
+//! Split view lines up similar old and new lines and leaves blank rows where one side has nothing
+//! to show. In a very large change, lines are paired in order instead. When wrapping is off, both
+//! panes scroll sideways together. To color whole lines without marking the changed words, turn off
+//! [`Diff::word_highlights`].
 //!
 //! [`Diff::inline_changes`] shows an edited line once in unified view, with removed words beside
-//! their replacements, as jj's `:color-words` diffs do. Parse `jj diff --git` output to use it with
-//! jj; the `:color-words` text itself is not a patch.
+//! their replacements, like jj's `:color-words` diffs. To use it with jj, parse the output of
+//! `jj diff --git`, because `:color-words` output can't be parsed.
 //!
 //! # Syntax colors (optional)
 //!
-//! Enable the non-default `syntax` feature to use bundled Syntect grammars and two-face themes.
-//! Choose a language and theme; the adapter handles tokenization and source-byte mapping. Prepare
-//! outside drawing, then borrow the result. Complete source establishes lexical state through
-//! omitted lines; explicit `SyntaxSource::Retained` is best-effort when only patch text is
-//! available.
+//! The `syntax` feature adds bundled Syntect grammars and two-face themes. Choose a language and a
+//! theme, prepare the colors before you draw, then pass them to each [`Diff`].
 //!
-//! `syntax` needs a C compiler to build. `syntax-fancy` has the same API without one, but is slower
-//! and knows a few languages less, such as PowerShell.
+//! `syntax` needs a C compiler to build. `syntax-fancy` has the same API and doesn't need one, but
+//! it is slower and leaves out a few languages, such as PowerShell.
 //!
 //! ```
 //! # #[cfg(any(feature = "syntax", feature = "syntax-fancy"))]
@@ -120,26 +119,34 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
-//! `contrast_with` explicitly adjusts syntax foregrounds for the selected RGB diff backgrounds;
-//! omit it to preserve bundled colors. Word/search/selection overlays remain later in composition.
-//! Syntax results own no source references. Replacing them preserves navigation and interaction
-//! state; a new document requires new preparation. Size limits bound accepted input and stored
-//! spans, not regex time. Hosts can schedule preparation on a worker. Distributing applications
-//! must include the bundled asset notices from `SyntaxHighlighter::acknowledgements`.
+//! Pass the complete files with `SyntaxSource::Full` when you have them. If you have only a patch,
+//! use `SyntaxSource::Retained`. Its colors can be wrong when a hunk starts inside a comment or
+//! string.
 //!
-//! # Navigate and retain the viewport
+//! `contrast_with` adjusts syntax colors that are hard to read on the diff's backgrounds. Leave it
+//! out to keep the theme's own colors. Word highlights, search matches, and selections draw on top.
 //!
-//! Render once before page navigation or source mapping so [`DiffState`] has the viewport
-//! dimensions and row positions. Scrolling counts displayed rows, including headers and wrapped
-//! continuations. Source positions identify a file, an old or new side, and a one-based line
-//! number.
+//! Preparing colors for a large file can be slow, so do it on a worker thread. There are limits on
+//! input size, but none on how long matching takes. You can drop the source text afterward.
+//! Changing the colors keeps the scroll position, search, and selection, but a new document needs
+//! its colors prepared again.
+//!
+//! If you distribute an application with either feature, include the license notices from
+//! `SyntaxHighlighter::acknowledgements`.
+//!
+//! # Navigate
+//!
+//! Draw once before you scroll by page or look up a source line, because [`DiffState`] learns the
+//! viewport size and row positions when it renders. Scrolling counts the rows on screen, including
+//! headers and the extra rows of wrapped lines. A source position is a file, the old or new side,
+//! and a line number starting at 1.
 //!
 //! - Lines, pages, half pages: [`scroll_lines`](DiffState::scroll_lines),
 //!   [`scroll_pages`](DiffState::scroll_pages),
 //!   [`scroll_half_pages`](DiffState::scroll_half_pages).
-//! - Horizontal cells: [`scroll_horizontal`](DiffState::scroll_horizontal).
-//! - Start/end: [`start`](DiffState::start), [`end`](DiffState::end).
-//! - Hunk/file boundaries: [`next_hunk`](DiffState::next_hunk),
+//! - Sideways, in cells: [`scroll_horizontal`](DiffState::scroll_horizontal).
+//! - Start and end: [`start`](DiffState::start), [`end`](DiffState::end).
+//! - Hunks and files: [`next_hunk`](DiffState::next_hunk),
 //!   [`previous_hunk`](DiffState::previous_hunk), [`next_file`](DiffState::next_file),
 //!   [`previous_file`](DiffState::previous_file).
 //! - Source positions: [`scroll_to_source`](DiffState::scroll_to_source),
@@ -164,20 +171,21 @@
 //! }));
 //! ```
 //!
-//! Resizing or switching modes keeps the top row in view: a file title, a gap, or the nearest
-//! available source line. A pending reveal takes precedence: a requested selection reveal first,
-//! then the active search match, so the revealed target stays visible in the new layout. Replacing
-//! the document resets navigation on the next render. Theme and word-highlight changes preserve
-//! layout. Give each independently navigated pane its own state, even when both borrow the same
-//! document.
+//! Resizing or switching views keeps the row at the top of the screen, or the nearest source line,
+//! in view. If you have just asked to reveal a selection or jumped to a search match, that stays in
+//! view instead. Drawing a different document goes back to the start. Changing the theme or word
+//! highlights doesn't move anything. If two panes scroll separately, give each its own state, even
+//! when they show the same document.
 //!
-//! # Fold, pin headers, and show totals
+//! # Fold files and unchanged lines
 //!
-//! Large reviews stay readable when unchanged runs and whole files collapse. Fold retained context
-//! with [`Diff::context_lines`] and expand it with [`DiffState::set_context_expanded`]. Collapse a
-//! whole file with a handle from [`DiffDocument::file_fold`], including before the first render to
-//! restore saved preferences. [`Diff::sticky_file_headers`] keeps the current file's header at the
-//! top while scrolling, and [`Diff::show_stats`] reserves a row for insertion and deletion totals.
+//! [`Diff::context_lines`] folds long runs of unchanged lines, and
+//! [`DiffState::set_context_expanded`] opens or closes one. To collapse a whole file, get its
+//! handle from [`DiffDocument::file_fold`]. That works before the first draw, so you can restore
+//! saved folds.
+//!
+//! [`Diff::sticky_file_headers`] keeps the current file's header at the top while you scroll.
+//! [`Diff::show_stats`] adds a row with the total lines added and removed.
 //!
 //! ```
 //! use ratatui_diff::{Diff, DiffDocument, DiffState};
@@ -194,32 +202,33 @@
 //!     .show_stats(true);
 //! ```
 //!
-//! Folding changes presentation, not source: search, selection, and extraction still see folded
-//! lines, and revealing a match inside a fold opens it. For pointer input, [`DiffState::hit_test`]
-//! maps a rendered cell to a [`HitTest`] region: a source grapheme, a gutter, a fold summary, or a
-//! file header. It reports the region only; to toggle a file on click, pass the header's handle to
-//! [`DiffState::set_file_expanded`] from your pointer handler.
+//! Search and selection still include folded lines, and jumping to a match inside a fold opens it.
 //!
-//! # Select source for copying
+//! To handle the mouse, call [`DiffState::hit_test`] with a cell's position. The [`HitTest`] it
+//! returns says what is there: a source character, a line number, a fold summary, or a file header.
+//! To fold a file when its header is clicked, pass the header's handle to
+//! [`DiffState::set_file_expanded`].
 //!
-//! Keep anchor and focus in [`DiffState::set_selection`], then extend focus with
-//! [`SelectionMotion`] from host key bindings. Pointer handlers can convert a hit [`SourceRange`]
-//! with [`start_boundary`](SourceRange::start_boundary) and
-//! [`end_boundary`](SourceRange::end_boundary). Selection stays within one file and side, survives
-//! resizing and view changes, and clears on document replacement.
+//! # Select and copy
 //!
-//! [`selected_text`](DiffState::selected_text) returns original source bytes for the host's
-//! clipboard integration. It preserves tabs, controls, CRLF, and final-newline state; it excludes
-//! gutters, wrapping, padding, and display notation. Invalid grapheme boundaries and missing patch
-//! context are rejected. [`Diff::selection_style`] controls the overlay applied after word
-//! highlights.
+//! Start a selection with [`DiffState::set_selection`], then extend it from your key bindings with
+//! [`SelectionMotion`]. For the mouse, turn the [`SourceRange`] of a hit into one end of a
+//! selection with [`start_boundary`](SourceRange::start_boundary) or
+//! [`end_boundary`](SourceRange::end_boundary). A selection stays within one side of one file. It is
+//! kept when you resize or change views, and cleared when you draw a different document.
 //!
-//! # Search available source
+//! [`selected_text`](DiffState::selected_text) returns the original text for your application to copy,
+//! including tabs, control characters, and line endings. Line numbers, padding, and whitespace
+//! markers are left out. A selection can't end inside a character or cross lines missing from a
+//! patch. Set its style with [`Diff::selection_style`].
 //!
-//! Update a case-sensitive literal query in your event handler, then navigate cached occurrences.
-//! Both-side search counts shared context once. Restrict search with `Some(Side::Old)` or
-//! `Some(Side::New)`; an empty query clears it. Matches follow document order and navigation wraps.
-//! Omitted patch context, file headers, and metadata are not searched.
+//! # Search
+//!
+//! Set the query from your event handler, then move between matches. Search is case-sensitive and
+//! matches literal text. Lines missing from a patch, file headers, and metadata aren't searched.
+//! Pass `Some(Side::Old)` or `Some(Side::New)` to search one side. When you search both, an
+//! unchanged line counts once. After the last match, search returns to the first. An empty query
+//! clears the search.
 //!
 //! ```
 //! use ratatui_diff::{DiffDocument, DiffState};
@@ -235,22 +244,20 @@
 //! assert_eq!(state.active_match(), Some(1));
 //! ```
 //!
-//! Matches retain source byte ranges through wrapping, resizing, and mode changes. Search styles
-//! compose over changed-word styles; the selected occurrence uses reverse video in every preset,
-//! including monochrome. Query updates scan available source synchronously; frame rendering reuses
-//! the results. Updating a query or side clears the active match, while identical updates preserve
-//! it. Rendering a replacement document clears search; the host can then reapply its query.
+//! Matches are kept when you wrap, resize, or change views. The current match is shown in reverse
+//! video in every built-in theme. Changing the query or side searches the whole document right away
+//! and clears the current match. Setting the same query again keeps it. Drawing a different
+//! document clears the search, so set the query again if you want to keep it.
 //!
 //! # Large documents
 //!
-//! Comparison is synchronous; prepare large documents outside the event loop. Rendering reuses the
-//! comparison results and draws only visible rows, but first layout and resize can process the
-//! whole document. Large replacements fall back to whole-line styling when they exceed the
-//! word-comparison size limits.
+//! Comparing text blocks the current thread, so prepare large documents on a worker thread. After
+//! that, each frame draws only the visible rows. The first draw and each resize can still process
+//! the whole document. Very large changes are colored by line, without word highlights.
 //!
 //! # Compatibility
 //!
-//! This pre-1.0 API may change between minor releases.
+//! The API may change between minor releases until 1.0.
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod compare;

@@ -3,16 +3,16 @@ title: Performance
 description: Where ratatui-diff spends time and memory, and how to keep the event loop responsive.
 ---
 
-The short version: steady frames cost about the same for 1,000 lines as for 100,000, because
-rendering only paints visible rows. Comparison, first layout, and resize scale with the document, so
-large inputs belong on a worker or behind a loading state.
+Redrawing takes about as long for 100,000 lines as for 1,000, because only visible rows are drawn.
+Comparing, the first layout, and resizing take longer as the document grows, so prepare large inputs
+on a worker thread or show a loading state.
 
-## Guidance for hosts
+## Keep your application responsive
 
 - **Prepare off the event loop.** `DiffDocument::from_text`, `compare`, and `parse` are synchronous.
   So is syntax preparation.
-- **Expect the first render and each resize to touch the whole document.** They build glyph and row
-  indexes. Later frames reuse them.
+- **Expect the first render and each resize to touch the whole document.** Later frames reuse that
+  work.
 - **Cheap per-frame changes:** theme, word highlights, sticky headers, scrolling, and attaching new
   syntax styles reuse layout.
 - **Changes that relayout:** width, wrapping, mode, inline changes, and folding. Inline changes also
@@ -22,8 +22,8 @@ large inputs belong on a worker or behind a loading state.
 ## Measurements
 
 Apple M2 Max, Rust 1.99, release build, 100×30-cell buffer, October 9, 2026. Values are the range of
-two short Criterion runs' mean estimates, split view with wrapping. They show where costs are, not
-latency guarantees.
+two short Criterion runs' mean estimates, split view with wrapping. Expect different numbers on your
+machine.
 
 | Operation                   | 1,000 lines  | 100,000 lines |
 | --------------------------- | ------------ | ------------- |

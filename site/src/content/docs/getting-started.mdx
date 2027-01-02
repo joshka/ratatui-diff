@@ -6,9 +6,9 @@ description: Add ratatui-diff to a Ratatui application and render your first dif
 import { Code } from '@astrojs/starlight/components';
 import minimal from '../../../../examples/minimal.rs?raw';
 
-`ratatui-diff` is a widget, not an application. You prepare a `DiffDocument`, keep a `DiffState`
-between frames, and render a `Diff` inside your own draw callback. Your application owns the
-terminal, the event loop, key bindings, and where the source text comes from.
+`ratatui-diff` is a widget you add to your own application. You create a `DiffDocument`, keep a
+`DiffState` between frames, and render a `Diff` in your draw callback. Your application sets up the
+terminal, handles keys, and supplies the text.
 
 ## Install
 
@@ -30,9 +30,8 @@ only on `ratatui-core`, so the widget works with any Ratatui backend. The option
 | `DiffState`    | As long as the view exists | Viewport, cached layout, folds, search, and selection.                |
 | `Diff`         | One frame                  | Borrows the document and selects presentation options for this frame. |
 
-Building a `Diff` is cheap; build it in the draw closure. Changing presentation (mode, wrapping,
-theme) keeps the viewport anchored to the nearest source line. Rendering a different document resets
-navigation on that render.
+Building a `Diff` is cheap, so build it in the draw closure. Changing the view, wrapping, or theme
+keeps your place in the source. Rendering a different document goes back to the start.
 
 ## A complete application
 
@@ -78,5 +77,5 @@ state.scroll_pages(1);
 
 - [Choose an input](../guides/inputs/): strings, Git patches, or structured hunks.
 - [Appearance](../guides/appearance/): layouts, wrapping, whitespace, and themes.
-- [Interactive viewer](../reference/viewer/): a fuller host with mouse, search, selection, and
+- [Interactive viewer](../reference/viewer/): a fuller example with mouse, search, selection, and
   folding.
