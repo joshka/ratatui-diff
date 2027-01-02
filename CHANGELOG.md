@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [0.2.2](https://github.com/joshka/ratatui-diff/compare/v0.2.1...v0.2.2) - 2027-01-02
+
+### Other
+
+- Rewrite the README and guides in plainer words ([#82](https://github.com/joshka/ratatui-diff/pull/82))
+- Show the current look and features on the docs site ([#80](https://github.com/joshka/ratatui-diff/pull/80))
+- Make changed words readable in the light theme ([#81](https://github.com/joshka/ratatui-diff/pull/81))
+
 ### Fixed
 
 - `DiffTheme::light()` marks changed words with pale green and red backgrounds instead of dark grey,
